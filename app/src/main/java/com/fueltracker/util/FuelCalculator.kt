@@ -1211,7 +1211,7 @@ object FuelCalculator {
         val soft = softRangeFor(fuelType)
         val updated = results.toMutableList()
 
-        for ((sampleIndex, result) in reliableSamples.withIndex()) {
+        for ([sampleIndex, result] in reliableSamples.withIndex()) {
             if (plugIn && result.consumption in soft.min..soft.max) continue
             val start = if (useGlobalMad) 0 else max(0, sampleIndex - halfWindow)
             val end = if (useGlobalMad) reliableSamples.size else min(reliableSamples.size, sampleIndex + halfWindow + 1)
@@ -1277,7 +1277,7 @@ object FuelCalculator {
         if (weighted.isEmpty()) return null
 
         var totalWeight = 0.0
-        for ((_, weight) in weighted) {
+        for ((value, weight) in weighted) {
             totalWeight += weight
             if (!totalWeight.isFinite()) { onOverflow(); return null }
         }

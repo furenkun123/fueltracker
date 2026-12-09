@@ -3,28 +3,23 @@ package com.fueltracker
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
-import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalGasStation
-import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -48,6 +43,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fueltracker.AppScreen.ADD_EXPENSE
 import com.fueltracker.AppScreen.ADD_FUEL
 import com.fueltracker.AppScreen.ADD_PARKING
@@ -69,23 +65,32 @@ import com.fueltracker.ui.ParkingScreen
 import com.fueltracker.ui.RecordsScreen
 import com.fueltracker.ui.SettingsScreen
 import com.fueltracker.ui.VehicleScreen
+import com.fueltracker.ui.miuix.AppNavItem
+import com.fueltracker.ui.miuix.MiuixAppIcons
+import com.fueltracker.ui.miuix.MiuixNavigationBar
 import com.fueltracker.ui.miuix.MiuixTopBar
-import com.fueltracker.ui.miuix.dialogs.MiuixPrivacyDialog
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
+import com.fueltracker.ui.miuix.dialogs.LocalFuelOverlayBackdrop
+import com.fueltracker.ui.miuix.dialogs.MiuixInstructionsDialog
 import com.fueltracker.ui.miuix.dialogs.MiuixUpdateLogDialog
-import com.fueltracker.ui.miuix.navigation.AppNavItem
-import com.fueltracker.ui.miuix.navigation.MiuixAppNavigationBar
 import com.fueltracker.ui.theme.BackgroundPreferences
 import com.fueltracker.ui.theme.LocalBackgroundTitleColor
 import com.fueltracker.ui.theme.rememberAdaptiveStatusBarIcons
 import com.fueltracker.ui.theme.rememberAdaptiveTitleColor
+import com.fueltracker.util.AppSnackbar
+import com.fueltracker.util.ParkingFeaturePreferences
 import com.fueltracker.util.UpdateLogManager
 import com.fueltracker.viewmodel.MainViewModel
 import com.fueltracker.viewmodel.ParkingNotificationState
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -94,12 +99,13 @@ fun FuelTrackerApp(
     viewModel: MainViewModel
 ) {
     val context = LocalContext.current
+    // Only record the background layer. Glass surfaces must stay outside their
+    // own recorded scene to avoid recursive RenderThread capture.
+    val glassBackdrop = rememberLayerBackdrop()
+    // The main page scene is recorded separately so the floating navigation
+    // bar samples the scrolling content. Keep the bar outside this subtree.
+    val navigationBackdrop = rememberLayerBackdrop()
 
-    var homeCollapseProgress by remember {
-        mutableFloatStateOf(0f)
-    }
-
-    val appBackdrop = rememberLayerBackdrop()
 
     // 个性化背景
     val backgroundUri = BackgroundPreferences.backgroundUri
@@ -154,8 +160,16 @@ fun FuelTrackerApp(
         UpdateLogManager.getStartState(context, BuildConfig.VERSION_CODE)
     }
 
-    var showPrivacyOnStart by remember {
-        mutableStateOf(startState is UpdateLogManager.StartState.Privacy)
+    val instructionsPending = remember {
+        UpdateLogManager.isInstructionsPending(context)
+    }
+    var showInitialInstructions by remember {
+        mutableStateOf(
+            instructionsPending && startState is UpdateLogManager.StartState.None
+        )
+    }
+    var showInstructionsAfterStartupDialogExit by remember {
+        mutableStateOf(false)
     }
 
     var showUpdateLog by remember {
@@ -171,8 +185,9 @@ fun FuelTrackerApp(
     val addVehicleOrigin = viewModel.addVehicleOrigin
     val expenseSelectedCategory = viewModel.expenseSelectedCategory
 
-    val activeParking by viewModel.activeParking.collectAsState()
-    val parkingNotificationState by viewModel.parkingNotificationState.collectAsState()
+    val activeParking by viewModel.activeParking.collectAsStateWithLifecycle()
+    val parkingNotificationState by viewModel.parkingNotificationState.collectAsStateWithLifecycle()
+    val parkingFeatureEnabled = ParkingFeaturePreferences.isEnabled
 
 // 防止权限被拒绝后，停车状态变化时反复弹出权限请求
     var hasRequestedNotificationPermission by rememberSaveable {
@@ -195,13 +210,18 @@ fun FuelTrackerApp(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
+        if (granted && ParkingFeaturePreferences.isEnabled) {
             (parkingNotificationState as? ParkingNotificationState.Visible)
                 ?.let(showParkingNotification)
         }
     }
 
-    LaunchedEffect(parkingNotificationState) {
+    LaunchedEffect(parkingFeatureEnabled, parkingNotificationState) {
+        if (!parkingFeatureEnabled) {
+            ParkingNotification.cancel(context)
+            return@LaunchedEffect
+        }
+
         when (val s = parkingNotificationState) {
             ParkingNotificationState.NotReady -> Unit
 
@@ -211,12 +231,10 @@ fun FuelTrackerApp(
 
             is ParkingNotificationState.Visible -> {
                 // Android 13（API 33）及以上需要运行时通知权限
-                val needsPermission =
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.POST_NOTIFICATIONS
-                            ) != PackageManager.PERMISSION_GRANTED
+                val needsPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
 
                 if (needsPermission) {
                     if (!hasRequestedNotificationPermission) {
@@ -241,20 +259,24 @@ fun FuelTrackerApp(
     val currentShowParkingNotification by rememberUpdatedState(
         showParkingNotification
     )
+    val currentParkingFeatureEnabled by rememberUpdatedState(parkingFeatureEnabled)
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                if (!currentParkingFeatureEnabled) {
+                    ParkingNotification.cancel(context)
+                    return@LifecycleEventObserver
+                }
+
                 val state = currentParkingNotificationState
                         as? ParkingNotificationState.Visible
 
                 if (state != null) {
-                    val hasRuntimePermission =
-                        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.POST_NOTIFICATIONS
-                                ) == PackageManager.PERMISSION_GRANTED
+                    val hasRuntimePermission = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
 
                     val notificationsEnabled =
                         NotificationManagerCompat.from(context)
@@ -285,8 +307,6 @@ fun FuelTrackerApp(
     val isDarkTheme =
         MiuixTheme.colorScheme.background.luminance() < 0.5f
 
-    val isGlassEnabled = viewModel.isGlassEffectEnabled
-
 // 暗色主题使用白色状态栏图标，浅色主题使用黑色图标
     val isVehicleScreen =
         screen == ADD_VEHICLE || screen == EDIT_VEHICLE
@@ -298,8 +318,18 @@ fun FuelTrackerApp(
             ?: !isDarkTheme
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackbarHostState) {
+        AppSnackbar.messages.collect { event ->
+            snackbarHostState.showSnackbar(
+                message = event.message,
+                duration = event.duration
+            )
+        }
+    }
+
     // ---------- Pager 与导航栏状态 ----------
-    val mainScreens = listOf(HOME, RECORDS, EXPENSES)
+    val mainScreens = remember { listOf(HOME, RECORDS, EXPENSES) }
 
     val initialPage = mainScreens.indexOf(screen).takeIf { it >= 0 } ?: 0
 
@@ -315,6 +345,26 @@ fun FuelTrackerApp(
     var navigationSelectedIndex by remember {
         mutableIntStateOf(initialPage)
     }
+    var pagerRequestGeneration by remember { mutableIntStateOf(0) }
+    var pagerNavigationLocked by remember { mutableStateOf(false) }
+
+    fun selectMainPage(index: Int) {
+        if (index !in mainScreens.indices) return
+        val generation = ++pagerRequestGeneration
+        navigationSelectedIndex = index
+        pagerNavigationLocked = true
+        scope.launch {
+            try {
+                // Three peer pages use direct selection; swipes retain native physics.
+                pagerState.scrollToPage(index)
+            } finally {
+                if (generation == pagerRequestGeneration) {
+                    pagerNavigationLocked = false
+                    navigationSelectedIndex = pagerState.currentPage
+                }
+            }
+        }
+    }
 
 // 外部页面跳转时同步导航栏和 Pager
     LaunchedEffect(screen) {
@@ -323,19 +373,16 @@ fun FuelTrackerApp(
         if (targetIndex >= 0) {
             navigationSelectedIndex = targetIndex
 
-            if (
-                pagerState.currentPage != targetIndex &&
-                !pagerState.isScrollInProgress
-            ) {
-                pagerState.animateScrollToPage(targetIndex)
+            if (pagerState.currentPage != targetIndex && !pagerState.isScrollInProgress) {
+                selectMainPage(targetIndex)
             }
         }
     }
 
 // Pager 滑动结束后同步 ViewModel 和导航栏
     LaunchedEffect(pagerState.settledPage, showBottomBar) {
-        if (!showBottomBar) return@LaunchedEffect
-        val targetIndex = pagerState.settledPage
+        if (!showBottomBar || pagerNavigationLocked) return@LaunchedEffect
+        val targetIndex = pagerState.currentPage
 
         navigationSelectedIndex = targetIndex
 
@@ -383,64 +430,84 @@ fun FuelTrackerApp(
     )
 
     // 全 App 内容层
-    CompositionLocalProvider(
-        LocalBackgroundTitleColor provides adaptiveTitleColor
-    ) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(state = snackbarHostState) }
+    ) { innerPadding ->
+      CompositionLocalProvider(
+        LocalBackgroundTitleColor provides adaptiveTitleColor,
+        LocalFuelGlassBackdrop provides glassBackdrop,
+        LocalFuelOverlayBackdrop provides glassBackdrop
+      ) {
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-
-
-            // 2. Backdrop 采集层
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        if (backgroundBitmap == null) {
-                            // ✅ 如果没有背景图，页面底色给浅灰
-                            if (MiuixTheme.colorScheme.background.luminance() > 0.5f) {
-                                Color(0xFFEFEFF4) // 页面背景（浅灰）
-                            } else {
-                                MiuixTheme.colorScheme.background // 深色模式
-                            }
-                        } else {
-                            Color.Transparent // 有背景图时透明
-                        }
-                    )
-                    .layerBackdrop(appBackdrop)
+                modifier = Modifier.fillMaxSize()
             ) {
-                // 1. 最底层：图片背景 + 遮罩
-                if (backgroundBitmap != null) {
-                    Image(
-                        bitmap = backgroundBitmap!!,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .layerBackdrop(glassBackdrop)
+                        .background(
+                            if (backgroundBitmap == null) {
+                                if (MiuixTheme.colorScheme.background.luminance() > 0.5f) {
+                                    Color(0xFFEFEFF4)
+                                } else {
+                                    MiuixTheme.colorScheme.background
+                                }
+                            } else {
+                                Color.Transparent
+                            }
+                        )
+                ) {
+                    if (backgroundBitmap != null) {
+                        Image(
+                            bitmap = backgroundBitmap!!,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = BackgroundPreferences.scrimAlpha))
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                ) {
+                if (showBottomBar) {
+                    // 主页面场景：导航栏玻璃直接采样页面内容，不额外铺设底色。
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = BackgroundPreferences.scrimAlpha))
-                    )
-                }
-                if (showBottomBar) {
-                    // 主页面 Pager
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxSize()
                             .clipToBounds()
-                    ) { page ->
+                            .layerBackdrop(navigationBackdrop)
+                    ) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            overscrollEffect = null
+                        ) { page ->
                         when (page) {
                             0 -> { // 首页
-                                val vehicle by viewModel.currentVehicle.collectAsState()
-                                val records by viewModel.records.collectAsState()
+                                val vehicle by viewModel.currentVehicle.collectAsStateWithLifecycle()
+                                val records by viewModel.records.collectAsStateWithLifecycle()
 
                                 HomeScreen(
                                     viewModel = viewModel,
                                     vehicle = vehicle,
                                     records = records,
                                     activeParking = activeParking,
+                                    parkingEnabled = parkingFeatureEnabled,
                                     onAddVehicle = { viewModel.navigateToAddVehicle(HOME) },
                                     onAddFuel = { viewModel.navigateTo(ADD_FUEL) },
                                     onAddParking = { viewModel.navigateTo(ADD_PARKING) },
@@ -449,7 +516,6 @@ fun FuelTrackerApp(
                                     },
                                     onClearParking = { viewModel.clearActiveParking() },
                                     onIgnoreParking = { viewModel.ignoreActiveParkingNotification() },
-                                    onCollapseProgressChange = { homeCollapseProgress = it },
                                     onOpenSettings = { viewModel.navigateTo(SETTINGS) }
                                 )
                             }
@@ -474,6 +540,8 @@ fun FuelTrackerApp(
                                 )
                             }
                         }
+                        }
+
                     }
                 } else {
                     // 非底部导航页面
@@ -517,11 +585,7 @@ fun FuelTrackerApp(
                                                 viewModel.navigateTo(editFuelOrigin)
                                             } else {
                                                 // 删除失败，保留当前编辑页面
-                                                Toast.makeText(
-                                                    context,
-                                                    "删除失败：${result.exceptionOrNull()?.message ?: "未知错误"}",
-                                                    Toast.LENGTH_LONG
-                                                ).show()
+                                                AppSnackbar.show(message = "删除失败：${result.exceptionOrNull()?.message ?: "未知错误"}", duration = SnackbarDuration.Long)
                                             }
                                         }
                                     }
@@ -547,7 +611,7 @@ fun FuelTrackerApp(
                             }
                         }
                         SETTINGS -> {
-                            val vehicles by viewModel.vehicles.collectAsState(initial = emptyList())
+                            val vehicles by viewModel.vehicles.collectAsStateWithLifecycle(initialValue = emptyList())
                             SettingsScreen(
                                 viewModel = viewModel,
                                 vehicles = vehicles,
@@ -559,14 +623,18 @@ fun FuelTrackerApp(
                             )
                         }
                         ADD_PARKING -> {
-                            ParkingScreen(
-                                viewModel = viewModel,
-                                onBack = { viewModel.navigateTo(HOME) },
-                                onSaved = { viewModel.navigateTo(HOME) }
-                            )
+                            if (parkingFeatureEnabled) {
+                                ParkingScreen(
+                                    viewModel = viewModel,
+                                    onBack = { viewModel.navigateTo(HOME) },
+                                    onSaved = { viewModel.navigateTo(HOME) }
+                                )
+                            } else {
+                                viewModel.navigateTo(HOME)
+                            }
                         }
                         EDIT_PARKING -> {
-                            if (editingExpense == null) {
+                            if (!parkingFeatureEnabled || editingExpense == null) {
                                 viewModel.navigateTo(HOME)
                             } else {
                                 ParkingScreen(
@@ -612,58 +680,60 @@ fun FuelTrackerApp(
                     }
                 }
             }
+            }
+
+            if (showBottomBar) {
+                MiuixNavigationBar(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    selectedIndex = navigationSelectedIndex,
+                    isFloating = viewModel.isFloatingBottomBar,
+                    backdrop = navigationBackdrop,
+                    onSelectedIndexChange = ::selectMainPage,
+                    items = listOf(
+                        AppNavItem(MiuixAppIcons.HomeScreen, "首页"),
+                        AppNavItem(MiuixAppIcons.Car, "记录"),
+                        AppNavItem(MiuixAppIcons.Financial, "费用")
+                    )
+                )
+            }
 
             // 3. 顶栏
             MiuixTopBar(
                 statusBarDarkIcons = statusBarDarkIcons
             )
 
-            // 5. 底部导航栏
-            if (showBottomBar) {
-                MiuixAppNavigationBar(
-                    selectedIndex = navigationSelectedIndex,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    backdrop = appBackdrop,
-                    isGlassEnabled = isGlassEnabled,
-                    isFloating = viewModel.isFloatingBottomBar,
-                    onSelectedIndexChange = { index ->
-                        navigationSelectedIndex = index
-
-                        scope.launch {
-                            pagerState.animateScrollToPage(index)
-                        }
-                    },
-                    items = listOf(
-                        AppNavItem(Icons.Default.Home, "首页"),
-                        AppNavItem(Icons.Default.LocalGasStation, "记录"),
-                        AppNavItem(Icons.Default.Receipt, "费用")
-                    )
-                )
-            }
-        } // ✅ 闭合最外层 Box
-    } // ✅ 闭合 CompositionLocalProvider
-
-    // ---------- 弹窗 ----------
-    if (showPrivacyOnStart) {
-        MiuixPrivacyDialog(
-            onDismiss = {
-                showPrivacyOnStart = false
-                UpdateLogManager.markShown(context, BuildConfig.VERSION_CODE)
-            }
-        )
-    }
-
-    if (showUpdateLog) {
-        val entries = (startState as? UpdateLogManager.StartState.UpdateLog)?.entries.orEmpty()
-        if (entries.isNotEmpty()) {
-            MiuixUpdateLogDialog(
-                entries = entries,
+            // GlassDialog must remain inside this Scaffold subtree so it can
+            // register with Miuix's popup host during first launch.
+            MiuixInstructionsDialog(
+                show = showInitialInstructions,
+                requiredAcknowledgment = true,
                 onDismiss = {
-                    showUpdateLog = false
+                    showInitialInstructions = false
+                    UpdateLogManager.markInstructionsCompleted(context)
                     UpdateLogManager.markShown(context, BuildConfig.VERSION_CODE)
                 }
             )
-        }
+
+            val entries = (startState as? UpdateLogManager.StartState.UpdateLog)
+                ?.entries.orEmpty()
+            MiuixUpdateLogDialog(
+                entries = entries,
+                show = showUpdateLog && entries.isNotEmpty(),
+                onDismiss = {
+                    showUpdateLog = false
+                    UpdateLogManager.markShown(context, BuildConfig.VERSION_CODE)
+                    showInstructionsAfterStartupDialogExit = instructionsPending
+                },
+                onDismissFinished = {
+                    if (showInstructionsAfterStartupDialogExit) {
+                        showInstructionsAfterStartupDialogExit = false
+                        showInitialInstructions = true
+                    }
+                }
+            )
+
+        } // ✅ 闭合最外层 Box
+      }
     }
 }
 

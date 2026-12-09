@@ -1,5 +1,7 @@
 package com.fueltracker.ui.miuix.dialogs
 
+import com.fueltracker.ui.miuix.MiuixAppIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,9 +9,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,17 +17,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.fueltracker.ui.components.WheelList
 import com.fueltracker.ui.components.WheelStyle
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import java.util.Calendar
 
 // ============================================================
@@ -117,14 +117,14 @@ private fun MiuixCalendar(
         // 顶部：切换月份按钮与标题
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPrevMonth, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上个月", tint = MiuixTheme.colorScheme.onSurfaceSecondary)
+                Icon(MiuixAppIcons.ChevronBackward, "上个月", tint = MiuixTheme.colorScheme.onSurfaceSecondary)
             }
             Text(
                 text = "${displayYear}年${displayMonth}月", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onTitleClick() }.padding(horizontal = 12.dp, vertical = 6.dp)
             )
             IconButton(onClick = onNextMonth, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下个月", tint = MiuixTheme.colorScheme.onSurfaceSecondary)
+                Icon(MiuixAppIcons.ChevronForward, "下个月", tint = MiuixTheme.colorScheme.onSurfaceSecondary)
             }
         }
 
@@ -167,51 +167,51 @@ private fun MiuixCalendar(
 @Composable
 private fun MiuixYearMonthPickerDialog(
     initialYear: Int, initialMonth: Int, minYear: Int, maxYear: Int,
+    show: Boolean,
     onDismiss: () -> Unit, onConfirm: (Int, Int) -> Unit
 ) {
     var year by remember { mutableIntStateOf(initialYear) }
     var month by remember { mutableIntStateOf(initialMonth) }
+    LaunchedEffect(show, initialYear, initialMonth) {
+        if (show) {
+            year = initialYear
+            month = initialMonth
+        }
+    }
     val years = remember(minYear, maxYear) { (minYear..maxYear).toList() }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = MiuixTheme.colorScheme.surface,
-            shadowElevation = 8.dp
-        ) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("选择年月", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Spacer(Modifier.height(12.dp))
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        show = show,
+        backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
+        title = "选择年月",
+        containerColor = MiuixTheme.colorScheme.surface
+    ) {
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WheelList(selectedValue = year, items = years, visibleCount = 3, modifier = Modifier.weight(1.4f), style = WheelStyle.Plain, itemLabel = { "${it}年" }, onChange = { year = it })
+                WheelList(selectedValue = month, items = (1..12).toList(), visibleCount = 3, modifier = Modifier.weight(1f), style = WheelStyle.Plain, itemLabel = { "%02d 月".format(it) }, onChange = { month = it })
+            }
 
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WheelList(selectedValue = year, items = years, visibleCount = 3, modifier = Modifier.weight(1.4f), style = WheelStyle.Plain, itemLabel = { "${it}年" }, onChange = { year = it })
-                    WheelList(selectedValue = month, items = (1..12).toList(), visibleCount = 3, modifier = Modifier.weight(1f), style = WheelStyle.Plain, itemLabel = { "%02d 月".format(it) }, onChange = { month = it })
+            Spacer(Modifier.height(16.dp))
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Normal
+                ) {
+                    Text("取消", fontSize = 14.sp)
                 }
-
-                Spacer(Modifier.height(16.dp))
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(
-                        text = "取消",
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).height(44.dp),
-                        cornerRadius = 22.dp,
-                        colors = ButtonDefaults.textButtonColors(
-                            color = MiuixTheme.colorScheme.surfaceVariant,
-                            textColor = MiuixTheme.colorScheme.onSurface
-                        )
-                    )
-                    TextButton(
-                        text = "确定",
-                        onClick = { onConfirm(year, month) },
-                        modifier = Modifier.weight(1f).height(44.dp),
-                        cornerRadius = 22.dp,
-                        colors = ButtonDefaults.textButtonColors(
-                            color = MiuixTheme.colorScheme.primary,
-                            textColor = MiuixTheme.colorScheme.onPrimary
-                        )
-                    )
+                GlassDialogButton(
+                    onClick = { onConfirm(year, month) },
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Primary
+                ) {
+                    Text("确定", fontSize = 14.sp)
                 }
             }
         }
@@ -225,28 +225,44 @@ private fun MiuixYearMonthPickerDialog(
 @Composable
 fun MiuixDatePickerDialog(
     initialTimestamp: Long,
+    show: Boolean = true,
     title: String = "选择时间",
-    minYearOffset: Int = -2,
+    minYearOffset: Int = -126,
     maxYearOffset: Int = 10,
     onSelected: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
     val initialCalendar = remember(initialTimestamp) { Calendar.getInstance().apply { timeInMillis = initialTimestamp } }
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
-    val minYear = currentYear + minYearOffset
-    val maxYear = currentYear + maxYearOffset
+    val initialYear = initialCalendar.get(Calendar.YEAR)
+    val minYear = minOf(currentYear + minYearOffset, initialYear)
+    val maxYear = maxOf(currentYear + maxYearOffset, initialYear)
 
     var selectedYear by remember { mutableIntStateOf(initialCalendar.get(Calendar.YEAR)) }
     var selectedMonth by remember { mutableIntStateOf(initialCalendar.get(Calendar.MONTH) + 1) }
     var selectedDay by remember { mutableIntStateOf(initialCalendar.get(Calendar.DAY_OF_MONTH)) }
-    var displayYear by remember { mutableIntStateOf(selectedYear) }
-    var displayMonth by remember { mutableIntStateOf(selectedMonth) }
+    var displayYear by remember { mutableIntStateOf(initialCalendar.get(Calendar.YEAR)) }
+    var displayMonth by remember { mutableIntStateOf(initialCalendar.get(Calendar.MONTH) + 1) }
     var hour by remember { mutableIntStateOf(initialCalendar.get(Calendar.HOUR_OF_DAY)) }
     var minute by remember { mutableIntStateOf(initialCalendar.get(Calendar.MINUTE)) }
     var showYearMonthDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(show, initialTimestamp) {
+        if (show) {
+            selectedYear = initialCalendar.get(Calendar.YEAR)
+            selectedMonth = initialCalendar.get(Calendar.MONTH) + 1
+            selectedDay = initialCalendar.get(Calendar.DAY_OF_MONTH)
+            displayYear = selectedYear
+            displayMonth = selectedMonth
+            hour = initialCalendar.get(Calendar.HOUR_OF_DAY)
+            minute = initialCalendar.get(Calendar.MINUTE)
+            showYearMonthDialog = false
+        }
+    }
 
-    WindowBottomSheet(
-        show = true,
+    GlassBottomSheet(
+        onDismissRequest = onDismiss,
+        show = show,
+        backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
         title = title,
         startAction = {
             TextButton(
@@ -274,8 +290,7 @@ fun MiuixDatePickerDialog(
                 )
             )
         },
-        onDismissRequest = onDismiss,
-        backgroundColor = MiuixTheme.colorScheme.surface
+        containerColor = MiuixTheme.colorScheme.surface
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             // 日历
@@ -305,12 +320,11 @@ fun MiuixDatePickerDialog(
             }
         }
 
-        if (showYearMonthDialog) {
-            MiuixYearMonthPickerDialog(
-                initialYear = displayYear, initialMonth = displayMonth, minYear = minYear, maxYear = maxYear,
-                onDismiss = { showYearMonthDialog = false },
-                onConfirm = { y, m -> displayYear = y; displayMonth = m; showYearMonthDialog = false }
-            )
-        }
+        MiuixYearMonthPickerDialog(
+            initialYear = displayYear, initialMonth = displayMonth, minYear = minYear, maxYear = maxYear,
+            show = show && showYearMonthDialog,
+            onDismiss = { showYearMonthDialog = false },
+            onConfirm = { y, m -> displayYear = y; displayMonth = m; showYearMonthDialog = false }
+        )
     }
 }

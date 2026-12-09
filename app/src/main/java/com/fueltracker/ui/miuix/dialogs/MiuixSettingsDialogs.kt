@@ -18,7 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,17 +34,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextDecoration
+import kotlin.time.Duration.Companion.milliseconds
 
 // ============================================================
 // 公共弹窗外壳
@@ -49,16 +56,33 @@ import androidx.compose.ui.text.style.TextDecoration
 fun MiuixScrollableSettingsDialog(
     title: String,
     buttonText: String,
+    show: Boolean = true,
     onDismiss: () -> Unit,
+    dismissOnRequest: Boolean = true,
+    buttonEnabled: Boolean = true,
+    buttonHint: String? = null,
+    acknowledgmentAtScrollEnd: Boolean = false,
+    onDismissFinished: (() -> Unit)? = null,
     centeredTitle: Boolean = false,
     spacedContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    WindowDialog(
+    val scrollState = rememberScrollState()
+    val hasReachedScrollEnd by remember(scrollState) {
+        derivedStateOf {
+            scrollState.maxValue == 0 || scrollState.value >= scrollState.maxValue
+        }
+    }
+    val canPressButton = buttonEnabled &&
+            (!acknowledgmentAtScrollEnd || hasReachedScrollEnd)
+
+    GlassDialog(
         title = if (centeredTitle) null else title,
-        show = true,
-        onDismissRequest = onDismiss,
-        backgroundColor = MiuixTheme.colorScheme.surface,
+        show = show,
+        onDismissRequest = { if (dismissOnRequest) onDismiss() },
+        onDismissFinished = onDismissFinished,
+        backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
+        containerColor = MiuixTheme.colorScheme.surface,
         cornerRadius = 28.dp,
         insideMargin = DpSize(24.dp, 20.dp),
         maxWidth = 420.dp
@@ -80,37 +104,93 @@ fun MiuixScrollableSettingsDialog(
                 )
             }
 
-            SelectionContainer {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 460.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = if (spacedContent) {
-                        Arrangement.spacedBy(12.dp)
-                    } else {
-                        Arrangement.Top
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(scrollState)
+            ) {
+                SelectionContainer {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = if (spacedContent) {
+                            Arrangement.spacedBy(12.dp)
+                        } else {
+                            Arrangement.Top
+                        }
+                    ) {
+                        content()
                     }
-                ) {
-                    content()
+                }
+
+                if (acknowledgmentAtScrollEnd) {
+                    buttonHint?.let { hint ->
+                        Text(
+                            text = hint,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    AcknowledgmentButton(
+                        text = buttonText,
+                        enabled = canPressButton,
+                        onClick = onDismiss
+                    )
+                    Spacer(Modifier.height(4.dp))
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            if (!acknowledgmentAtScrollEnd) {
+                buttonHint?.let { hint ->
+                    Text(
+                        text = hint,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        fontSize = 12.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
-            TextButton(
-                text = buttonText,
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                cornerRadius = 24.dp,
-                colors = ButtonDefaults.textButtonColors(
-                    color = MiuixTheme.colorScheme.primary,
-                    textColor = MiuixTheme.colorScheme.onPrimary
+                Spacer(Modifier.height(20.dp))
+                AcknowledgmentButton(
+                    text = buttonText,
+                    enabled = canPressButton,
+                    onClick = onDismiss
                 )
-            )
+            }
         }
+    }
+}
+
+@Composable
+private fun AcknowledgmentButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    GlassDialogButton(
+        onClick = { if (enabled) onClick() },
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        cornerRadius = 24.dp,
+        role = GlassDialogButtonRole.Primary
+    ) {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onPrimary
+        )
     }
 }
 
@@ -128,7 +208,12 @@ private data class PrivacyInfoSection(
 // ============================================================
 
 @Composable
-fun MiuixPrivacyDialog(onDismiss: () -> Unit) {
+fun MiuixPrivacyDialog(
+    show: Boolean = true,
+    requiredAcknowledgment: Boolean = false,
+    onDismissFinished: (() -> Unit)? = null,
+    onDismiss: () -> Unit
+) {
 
     val sections = remember {
         listOf(
@@ -282,8 +367,12 @@ fun MiuixPrivacyDialog(onDismiss: () -> Unit) {
     }
     MiuixScrollableSettingsDialog(
         title = "隐私政策与数据说明",
-        buttonText = "我已了解",
+        buttonText = if (requiredAcknowledgment) "我已了解" else "关闭",
+        show = show,
         onDismiss = onDismiss,
+        dismissOnRequest = !requiredAcknowledgment,
+        acknowledgmentAtScrollEnd = requiredAcknowledgment,
+        onDismissFinished = onDismissFinished,
         centeredTitle = true
     ) {
         Text(
@@ -400,120 +489,93 @@ private data class InstructionItem(
 )
 
 @Composable
-fun MiuixInstructionsDialog(onDismiss: () -> Unit) {
+fun MiuixInstructionsDialog(
+    show: Boolean = true,
+    requiredAcknowledgment: Boolean = false,
+    acknowledgmentAtScrollEnd: Boolean = requiredAcknowledgment,
+    minimumReadSeconds: Int = if (requiredAcknowledgment) 15 else 0,
+    dismissOnRequest: Boolean = !requiredAcknowledgment,
+    onDismiss: () -> Unit
+) {
+    var secondsRemaining by remember(show, minimumReadSeconds) {
+        mutableIntStateOf(if (show) minimumReadSeconds.coerceAtLeast(0) else 0)
+    }
+
+    LaunchedEffect(show, minimumReadSeconds) {
+        if (show && minimumReadSeconds > 0) {
+            secondsRemaining = minimumReadSeconds
+            while (secondsRemaining > 0) {
+                delay(1_000.milliseconds)
+                secondsRemaining -= 1
+            }
+        } else {
+            secondsRemaining = 0
+        }
+    }
+
+    val canAcknowledge = minimumReadSeconds <= 0 || secondsRemaining == 0
 
     val instructions = remember {
         listOf(
 
             InstructionItem(
-                title = "车辆管理",
+                title = "先添加车辆",
                 body = """
-                    1. 首次使用时先添加车辆，选择对应的品牌、车系、年款和车型，并填写车辆相关信息。
-                    2. 支持添加多辆车、编辑车辆信息和切换当前车辆。不同车辆的加油记录和费用记录分别管理。
-                """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "加油记录",
-                body = """
-                    1. 每次加油后记录当前里程、加油量、燃油标号和金额等信息。
-                    2. 支持记录是否加满、加油前剩余油量（如填写）以及备注。建议每次加油后及时记录，减少遗漏。
-    """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "油耗统计",
-                body = """
-                    1. 应用以满箱法作为主要计算依据，通过有效的满箱记录建立计算区间，统计百公里油耗。
-                    2. 期间的未加满记录、漏记补录及异常数据会根据算法规则参与处理。
-                    3. 当记录不完整或数据存在较大偏差时，统计结果可能受到影响。部分结果属于估算值，并不等同于车辆仪表显示的瞬时油耗。
-                """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "漏记补录",
-                body = """
-                    1. 如果遗漏了某次加油，可以在后续记录中使用漏记补录功能。
-                    2. 根据实际情况填写漏记的里程和加油量，应用会将补录信息纳入后续统计。
-                    3. 补录数据越接近实际情况，统计结果通常越可靠。请尽量避免随意估算。
-                """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "停车记录",
-                body = """
-                    1. 可以记录停车地点、楼层、区域、车位号和备注。
-                    2. 如果已经授权定位权限，进入新建停车页面时，应用可能自动尝试通过 GPS 获取当前位置。GPS 坐标获取本身不需要互联网。
-                    3. 应用会尝试使用 Android Geocoder 将坐标转换为区县、街道或附近地点名称。地址解析可能需要网络，离线时如果无法解析，应用会显示 GPS 经纬度，用户也可以手动填写停车位置。
-                    4. 定位结果仅供参考，请确认地点正确后再保存。定位结果可能受到卫星信号和设备环境影响。
-                    5. 保存停车记录后，首页停车卡片和通知可以辅助记忆停车地点。
-                    6. 取车后可以通过“已取车”等操作结束当前停车状态。
-                    """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "费用管理",
-                body = """
-                    1. 支持记录停车、高速、保养、保险、洗车等车辆相关支出。
-                    2. 可以使用内置分类或自定义分类管理费用，并通过费用统计和趋势图查看用车成本。
-                """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "数据备份与恢复",
-                body = """
-                    1. 在设置页面可以导出 JSON 备份，也可以选择已有备份文件恢复数据。
-                    2. 恢复操作可能覆盖当前数据库内容，建议先备份当前数据。
-                    3. JSON 备份文件包含车辆、加油、费用和停车等信息，请妥善保管，不要随意公开分享。
-                """.trimIndent()
-            ),
-
-
-            InstructionItem(
-                title = "小熊油耗数据导入",
-                body = """
-                    1. 如果需要从小熊油耗迁移历史数据，可以先在小熊油耗网页版导出对应的 CSV 文件。
-                    2. 然后进入 FuelTracker 设置中的备份与恢复功能，选择对应的 CSV 文件进行导入。
-                    3. 应用会根据导入规则进行数据解析和去重。导入前建议先备份现有数据，并检查导入后的记录。
-                    4. 此功能仅提供个人历史数据迁移和格式兼容，与小熊油耗不存在官方合作、授权或隶属关系。请仅导入自己有权使用的数据。
-                """.trimIndent()
-            ),
-
-
-            InstructionItem(
-                title = "记录管理",
-                body = """
-                    1. 在加油记录和费用页面可以查看历史明细。
-                    2. 点击对应记录可以进入编辑或删除操作。修改历史里程、油量或金额后，相关统计结果可能随之变化。
-                """.trimIndent()
-            ),
-
-            InstructionItem(
-                title = "主题与个性化",
-                body = """
-                    1. 设置页面支持切换浅色、深色或跟随系统的主题模式。
-                    2. 也可以根据应用提供的选项调整界面背景及部分显示效果。
-                    3. 可以长按车辆卡片进行添加自定义车辆封面。
-                    背景和封面都不会被备份
+                    1. 在首页点右上角设置图标，进入“车辆信息”，选择“添加新车辆”。
+                    2. 按页面提示选择品牌、车系和车型并填写车辆资料。添加多辆车后，可在“车辆信息”中切换当前车辆；加油和费用记录会归属到当时选中的车辆。
                 """.trimIndent()
             ),
             InstructionItem(
-                title = "油耗算法切换（谨慎调整）",
+                title = "记录加油",
                 body = """
-                1. 支持在设置中切换油耗偏离值识别模式，建议一般用户保持“标准模式”。
-                2. 标准模式：采用默认异常识别规则，适合日常连续记录，推荐一般用户使用。
-                3. 宽松模式：放宽异常数据识别条件，适合凭记忆补录、导入历史记录或数据波动较大的情况。
-                4. 切换模式不会改变加油记录本身，也不会改变满箱法等基础计算流程，主要影响异常数据的识别与处理。不同模式下的油耗统计结果可能存在差异，确有必要时再调整。
+                    1. 在首页点右下角“加油”按钮，或打开底部“记录”页修改加油记录。
+                    2. 每次都按加油当时的仪表读数填写里程、实际加油量和时间。提交前核对日期、里程和单位；错误、遗漏或乱序时间会影响区间判断。
+                    3. “加满”只在实际加满油箱时勾选。普通非满箱记录可以作为区间中的加油量累计，但它本身不会结束一个油耗计算区间。
+                    4. 首次记录若要求建立初始数据，请准确填写当时的仪表里程和油箱内实际剩余油量；油箱容量需要在车辆资料中填写有效值。不要把初始剩余油量误填成加油量或油箱容量。
                 """.trimIndent()
             ),
             InstructionItem(
-                title = "使用建议",
+                title = "油耗和累计公里数为什么会显示 -- 或 0",
                 body = """
-                    1. 尽量保持连续、准确的加油记录。
-                    2. 记录加油时核对里程、油量和金额。
-                    3. 不确定的数据不要随意填写。
-                    4. 定期导出 JSON 备份，尤其是在换机、恢复系统或卸载应用之前。
-                    5. 如果发现油耗统计异常，建议先检查原始记录，再判断是否需要补录或修改。
+                    1. 初始估算需要填写有效的初始里程、剩余油量和油箱容量。数据不完整时，可以从后续第一次有效的加满记录开始计算。
+                    2. 油耗需要两次有效的加满记录才能计算。中间可以加油，但要如实填写油量；没有勾选“加满”的记录不会结算区间。
+                    3. 每次加油都要填写正确的仪表里程，里程必须大于 0，且不能明显倒退或异常跳变。缺少里程的记录可能无法参与计算。
+                    4. 请尽量准确填写加油日期、时间和仪表里程。算法会检查时间与里程是否相互吻合。
+                    5. 首页油耗和累计里程只统计有效的加油区间，不是简单用最后里程减去最初里程。没有有效区间时，油耗会显示“--”，累计里程可能为 0。
+                    6. 如果一直没有统计结果，请检查初始数据、油箱容量、加油记录、日期里程，以及是否正确勾选“加满”。
+                """.trimIndent()
+            ),
+            InstructionItem(
+                title = "管理记录和费用",
+                body = """
+                    1. 底部“记录”页查看加油历史，“费用”页管理停车、高速、保养、保险等支出，并查看费用统计。
+                    2. 选择记录可查看详情并进行编辑或删除。修改历史数据后，相关统计会随之变化。
+                    3. 如需补记遗漏的加油，请尽量依据小票或行程记录填写实际里程和油量，避免凭空估算。
+                """.trimIndent()
+            ),
+            InstructionItem(
+                title = "停车功能（默认关闭）",
+                body = """
+                    1. 如需记录停车，在“设置与数据”→“用车功能”中打开“启用停车功能”；开启后首页加号菜单会出现停车入口。
+                    2. 可填写停车地点、楼层、区域、车位号和备注。定位权限为可选项，也可以手动填写；定位或地址解析结果请确认后再保存。
+                    3. 停车记录和提醒只在启用功能后使用。关闭停车功能不会删除已有停车记录。
+                """.trimIndent()
+            ),
+            InstructionItem(
+                title = "备份与小熊数据迁移",
+                body = """
+                    1. 在“设置与数据”→“备份”中可以导出 JSON 备份或恢复备份。恢复可能覆盖当前数据，操作前建议先导出一份备份。
+                    2. 小熊油耗 CSV 操作位于“备份”→“小熊油耗数据迁移”，可分别导入加油记录、费用记录，或打开小熊网页导出数据。
+                    3. 导入前建议备份并选择对应类型的 CSV 文件。导入后检查日期、里程、金额和分类是否符合预期。
+                    4. JSON 备份可能包含车辆及历史用车数据，请妥善保管。小熊 CSV 导入仅用于个人数据格式兼容和迁移，与小熊油耗不存在官方合作关系。
+                """.trimIndent()
+            ),
+            InstructionItem(
+                title = "个性化与计算设置",
+                body = """
+                    1. 在“设置与数据”→“个性化”中调整主题、背景和悬浮式底栏等显示选项。
+                    2. 在“用车功能”中可以启用停车功能或调整“偏离值识别”。一般建议保持标准模式；宽松模式适合补录或导入较多历史数据时使用，切换后统计结果可能变化。
+                    3. 长按首页车辆卡片可编辑车辆封面。背景图片和封面属于本机显示设置，换机前请按页面提供的方式另行保存。
                 """.trimIndent()
             )
         )
@@ -521,8 +583,21 @@ fun MiuixInstructionsDialog(onDismiss: () -> Unit) {
 
     MiuixScrollableSettingsDialog(
         title = "应用说明",
-        buttonText = "关闭",
+        buttonText = if (acknowledgmentAtScrollEnd) "我已阅读" else "关闭",
+        show = show,
         onDismiss = onDismiss,
+        dismissOnRequest = dismissOnRequest,
+        buttonEnabled = canAcknowledge,
+        buttonHint = if (acknowledgmentAtScrollEnd) {
+            if (minimumReadSeconds > 0 && !canAcknowledge) {
+                "请阅读并滚动到说明末尾；${secondsRemaining} 秒后可点击“我已阅读”。"
+            } else {
+                "请滚动到说明末尾后点击“我已阅读”。"
+            }
+        } else {
+            null
+        },
+        acknowledgmentAtScrollEnd = acknowledgmentAtScrollEnd,
         centeredTitle = true,
         spacedContent = true
     ) {

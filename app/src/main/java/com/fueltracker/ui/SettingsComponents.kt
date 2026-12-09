@@ -1,6 +1,8 @@
 
 package com.fueltracker.ui
 
+import com.fueltracker.ui.miuix.MiuixAppIcons
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -18,26 +20,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.miuix.MiuixCard
-import com.fueltracker.ui.miuix.MiuixSwitch
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,14 +51,21 @@ internal fun SettingsDirectory(
     title: String,
     subtitle: String,
     expanded: Boolean,
+    animateSizeChanges: Boolean = true,
     onClick: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
     MiuixCard(
         modifier = Modifier
             .fillMaxWidth()
-            .animateContentSize(
-                animationSpec = tween(durationMillis = 350)
+            .then(
+                if (animateSizeChanges) {
+                    Modifier.animateContentSize(
+                        animationSpec = tween(durationMillis = 350)
+                    )
+                } else {
+                    Modifier
+                }
             ),
         cornerRadius = 16.dp
     ) {
@@ -109,7 +115,7 @@ internal fun SettingsDirectory(
                 }
 
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    MiuixAppIcons.ChevronForward,
                     contentDescription = if (expanded) "收起" else "展开",
                     tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                     modifier = Modifier
@@ -131,6 +137,70 @@ internal fun SettingsDirectory(
                     modifier = Modifier.fillMaxWidth(),
                     content = content
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsSubdirectory(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary
+                )
+            }
+            Icon(
+                imageVector = MiuixAppIcons.ChevronForward,
+                contentDescription = if (expanded) "收起" else "展开",
+                tint = MiuixTheme.colorScheme.onSurfaceSecondary,
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = if (expanded) 90f else 0f }
+            )
+        }
+
+        if (expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp)
+            ) {
+                content()
             }
         }
     }
@@ -159,64 +229,52 @@ fun SettingsArrowRow(
     title: String,
     subtitle: String,
     trailingText: String? = null,
-    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val alpha = if (enabled) 1f else 0.4f
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                enabled = enabled,
-                onClick = onClick
+    BasicComponent(
+        enabled = enabled,
+        onClick = onClick,
+        onClickLabel = title,
+        role = Role.Button,
+        startAction = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                modifier = Modifier.size(21.dp)
             )
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
+        },
+        endActions = {
+            if (trailingText != null) {
+                Text(
+                    text = trailingText,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+            }
+            Icon(
+                imageVector = MiuixAppIcons.ChevronForward,
+                contentDescription = null,
+                tint = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantActions else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.primary.copy(alpha = alpha),
-            modifier = Modifier.size(21.dp)
-        )
-
-        Spacer(Modifier.width(12.dp))
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                title,
-                fontSize = 15.sp,
+                text = title,
+                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = alpha)
+                color = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant
             )
-
             Text(
-                subtitle,
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = alpha)
+                text = subtitle,
+                style = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp),
+                color = if (enabled) MiuixTheme.colorScheme.onSurfaceSecondary else MiuixTheme.colorScheme.disabledOnSecondaryVariant
             )
         }
-
-        if (trailingText != null) {
-            Text(
-                trailingText,
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = alpha),
-                modifier = Modifier.padding(end = 5.dp)
-            )
-        }
-
-        Icon(
-            imageVector = trailingIcon,
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = alpha),
-            modifier = Modifier.size(19.dp)
-        )
     }
 }
 
@@ -233,49 +291,40 @@ fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true
 ) {
-    val alpha = if (enabled) 1f else 0.4f
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) {
-                onCheckedChange(!checked)
-            }
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.primary.copy(alpha = alpha),
-            modifier = Modifier.size(21.dp)
-        )
-
-        Spacer(Modifier.width(12.dp))
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = alpha)
+    BasicComponent(
+        enabled = enabled,
+        onClick = { onCheckedChange(!checked) },
+        onClickLabel = title,
+        role = Role.Switch,
+        startAction = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                modifier = Modifier.size(21.dp)
             )
-
-            Text(
-                subtitle,
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = alpha)
+        },
+        endActions = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled
             )
         }
-
-        MiuixSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
-        )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant
+            )
+            Text(
+                text = subtitle,
+                style = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp),
+                color = if (enabled) MiuixTheme.colorScheme.onSurfaceSecondary else MiuixTheme.colorScheme.disabledOnSecondaryVariant
+            )
+        }
     }
 }
 
@@ -311,7 +360,7 @@ internal fun VehicleItemCard(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.Default.DirectionsCar,
+                MiuixAppIcons.Car,
                 null,
                 tint = if (vehicle.isCurrent) {
                     MiuixTheme.colorScheme.primary
@@ -378,7 +427,7 @@ internal fun VehicleItemCard(
                     modifier = Modifier.size(30.dp)
                 ) {
                     Icon(
-                        Icons.Default.Edit,
+                        MiuixAppIcons.Edit,
                         "编辑",
                         tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                         modifier = Modifier.size(16.dp)
@@ -390,7 +439,7 @@ internal fun VehicleItemCard(
                     modifier = Modifier.size(30.dp)
                 ) {
                     Icon(
-                        Icons.Default.DeleteOutline,
+                        MiuixAppIcons.Delete,
                         "删除",
                         tint = MiuixTheme.colorScheme.error.copy(alpha = 0.9f),
                         modifier = Modifier.size(16.dp)

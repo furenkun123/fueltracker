@@ -12,11 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +40,31 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+@Composable
+internal fun rememberSyncedTextFieldState(
+    value: String,
+    onValueChange: (String) -> Unit
+): TextFieldState {
+    val state = rememberTextFieldState(initialText = value)
+    val latestValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { text ->
+            if (text != latestValue) latestOnValueChange(text)
+        }
+    }
+    LaunchedEffect(state, value) {
+        if (state.text.toString() != value) {
+            state.edit {
+                replace(0, length, value)
+                placeCursorAfterCharAt(length - 1)
+            }
+        }
+    }
+    return state
+}
+
 // ==========================================
 // 1. 表单主输入框 (支持 labelTrailing, supportingText)
 // ==========================================
@@ -50,7 +81,7 @@ fun MiuixTextField(
     suffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     labelTrailing: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     supportingText: String? = null,
@@ -86,16 +117,16 @@ fun MiuixTextField(
             }
         } else null
 
+        val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
         TextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = textFieldState,
             label = placeholder,
             useLabelAsPlaceholder = true,
             enabled = enabled,
             readOnly = readOnly,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
+            onKeyboardAction = onKeyboardAction,
             trailingIcon = resolvedTrailingIcon,
             textStyle = TextStyle(color = textColor ?: MiuixTheme.colorScheme.onSurface),
             modifier = Modifier.fillMaxWidth()
@@ -131,10 +162,10 @@ fun MiuixInputItem(
             modifier = Modifier.width(110.dp) // 👈 统一固定宽度 110dp
         )
 
+        val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
+            state = textFieldState,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             textStyle = TextStyle(
                 fontSize = 15.sp,
@@ -145,12 +176,12 @@ fun MiuixInputItem(
                 .weight(1f)
                 .height(56.dp)
                 .padding(start = 12.dp, end = 16.dp), // 👈 保留间距，并防止内容超出屏幕
-            decorationBox = { innerTextField ->
+            decorator = TextFieldDecorator { innerTextField ->
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (value.isEmpty()) {
+                    if (textFieldState.text.isEmpty()) {
                         Text(
                             text = placeholder,
                             fontSize = 15.sp,
@@ -213,7 +244,7 @@ fun MiuixClickableItem(
                 trailingContent()
             } else if (showArrow) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = MiuixAppIcons.ChevronForward,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.6f),
                     modifier = Modifier.size(20.dp)
@@ -233,28 +264,28 @@ fun MiuixSearchTextField(
     placeholder: String,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     placeholderMaxLines: Int = 1,
     placeholderEllipsis: Boolean = false
 ) {
+    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = textFieldState,
         textStyle = TextStyle(
             fontSize = 14.sp,
             color = MiuixTheme.colorScheme.onSurface
         ),
         cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
+        onKeyboardAction = onKeyboardAction,
         modifier = modifier,
-        decorationBox = { innerTextField ->
+        decorator = TextFieldDecorator { innerTextField ->
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (value.isEmpty()) {
+                if (textFieldState.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         fontSize = 14.sp,

@@ -7,7 +7,7 @@ import androidx.core.content.edit
  * 首启/更新提示管理。
  *
  * 逻辑：
- * - lastShown == 0（首次安装）→ 弹隐私声明
+ * - lastShown == 0（首次安装）→ 不弹更新内容；应用说明由独立首次阅读状态控制
  * - 0 < lastShown < 当前版本 → 弹更新内容
  * - lastShown == 当前版本 → 不弹
  */
@@ -15,6 +15,9 @@ object UpdateLogManager {
 
     private const val PREFS = "update_log_prefs"
     private const val KEY_LAST_SHOWN_VERSION = "last_shown_version"
+    private const val KEY_COMPLETED_INSTRUCTIONS_REVISION = "completed_instructions_revision"
+    // 独立于应用版本；本次说明要求新安装和升级用户各确认一次。
+    private const val INSTRUCTIONS_REVISION = 1
 
     /**
      * 各版本的更新内容。
@@ -82,6 +85,9 @@ object UpdateLogManager {
         57 to listOf(
             "增加了汽车封面图片功能，长按车型卡片弹出",
             "若无重大问题，更新将告一段落"
+        ),
+        58 to listOf(
+            "主要修改一些外观，并且停车功能默认关闭"
         )
         // 后续版本继续追加
     )
@@ -104,7 +110,8 @@ object UpdateLogManager {
         52 to "1.73",
         55 to "1.75",
         56 to "1.76",
-        57 to "1.77"
+        57 to "1.77",
+        58 to "1.78"
     )
 
     /**
@@ -123,9 +130,6 @@ object UpdateLogManager {
         /** 不需要弹任何东西 */
         object None : StartState()
 
-        /** 首次安装，弹隐私声明 */
-        object Privacy : StartState()
-
         /** 版本更新，弹更新内容（按版本分组） */
         data class UpdateLog(val entries: List<UpdateLogEntry>) : StartState()
     }
@@ -137,7 +141,7 @@ object UpdateLogManager {
     fun getAllUpdateLogs(): List<UpdateLogEntry> {
         return UPDATE_LOGS
             .toSortedMap(compareByDescending { it })
-            .map { (code, items) ->
+            .map { [code, items] ->
                 UpdateLogEntry(
                     versionCode = code,
                     versionName = VERSION_NAMES[code] ?: "未知",
@@ -154,9 +158,9 @@ object UpdateLogManager {
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lastShown = prefs.getInt(KEY_LAST_SHOWN_VERSION, 0)
 
-        // 首次安装
+        // 首次安装：隐私说明可从“设置 → 关于”主动查看。
         if (lastShown == 0) {
-            return StartState.Privacy
+            return StartState.None
         }
 
         // 无变化
@@ -168,7 +172,7 @@ object UpdateLogManager {
         val entries = UPDATE_LOGS
             .filterKeys { it in (lastShown + 1)..currentVersion }
             .toSortedMap()
-            .map { (code, items) ->
+            .map { [code, items] ->
                 UpdateLogEntry(
                     versionCode = code,
                     versionName = VERSION_NAMES[code] ?: "未知",
@@ -190,5 +194,17 @@ object UpdateLogManager {
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit { putInt(KEY_LAST_SHOWN_VERSION, versionCode) }
+    }
+
+    fun isInstructionsPending(context: Context): Boolean {
+        val prefs = context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getInt(KEY_COMPLETED_INSTRUCTIONS_REVISION, 0) < INSTRUCTIONS_REVISION
+    }
+
+    fun markInstructionsCompleted(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putInt(KEY_COMPLETED_INSTRUCTIONS_REVISION, INSTRUCTIONS_REVISION) }
     }
 }

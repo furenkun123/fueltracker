@@ -1,6 +1,5 @@
 package com.fueltracker.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,63 +9,58 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fueltracker.data.FuelRecord
-import com.fueltracker.ui.miuix.dialogs.MiuixConfirmDialog
-import com.fueltracker.ui.miuix.dialogs.MiuixDatePickerDialog
 import com.fueltracker.ui.components.WheelList
 import com.fueltracker.ui.components.WheelStyle
-import com.fueltracker.ui.miuix.MiuixBackButton
+import com.fueltracker.ui.miuix.MiuixAppIcons
 import com.fueltracker.ui.miuix.MiuixCard
 import com.fueltracker.ui.miuix.MiuixFieldLabel
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
 import com.fueltracker.ui.miuix.MiuixSwitch
 import com.fueltracker.ui.miuix.MiuixTextField
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleColor
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleStyle
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
+import com.fueltracker.ui.miuix.dialogs.MiuixBottomSheetWrapper
+import com.fueltracker.ui.miuix.dialogs.MiuixConfirmDialog
+import com.fueltracker.ui.miuix.dialogs.MiuixDatePickerDialog
+import com.fueltracker.util.AppSnackbar
 import com.fueltracker.viewmodel.MainViewModel
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
-import androidx.compose.runtime.saveable.rememberSaveable
 
 private fun String.toValidDouble(allowZero: Boolean = false): Double? {
     val v = toDoubleOrNull() ?: return null
@@ -129,8 +123,7 @@ fun FuelScreen(
     }
 
     val isEditMode = record != null
-    val vehicle by viewModel.currentVehicle.collectAsState()
-    val context = LocalContext.current
+    val vehicle by viewModel.currentVehicle.collectAsStateWithLifecycle()
 
     val currentVehicle = vehicle
     val isVehicleMatched =
@@ -390,46 +383,34 @@ fun FuelScreen(
         remainingFuelUsePercent = toPercent
     }
 
-    // 根布局
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp,
-                bottom = 24.dp,
-                start = 16.dp,
-                end = 16.dp
-            ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (currentVehicle == null) {
-            Box(
-                Modifier.fillMaxWidth().height(300.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else {
-            // 1. 标题与返回键
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            ) {
-                MiuixBackButton(onClick = onBack)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (isEditMode) "编辑加油记录" else "记加油",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = adaptiveBackgroundTitleColor(
-                        MiuixTheme.colorScheme.onBackground
-                    ),
-                    style = adaptiveBackgroundTitleStyle()
-                )
-            }
+    MiuixGlassPageScaffold(
+        title = if (isEditMode) "编辑加油记录" else "记加油",
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .then(scrollModifier)
+                .padding(
+                    bottom = 24.dp,
+                    start = 16.dp,
+                    end = 16.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MiuixPageHeader(horizontalPadding = 0.dp)
+
+            if (currentVehicle == null) {
+                Box(
+                    Modifier.fillMaxWidth().height(300.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
 
             // 车辆信息卡片
             MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
@@ -587,7 +568,7 @@ fun FuelScreen(
                                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Icon(
-                                            Icons.Rounded.SwapHoriz,
+                                            MiuixAppIcons.SwapSmallWindows,
                                             "切换单位",
                                             modifier = Modifier.size(13.dp),
                                             tint = MiuixTheme.colorScheme.primary
@@ -760,7 +741,7 @@ fun FuelScreen(
                             .background(if (isFormValid && !isSaving) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.primary.copy(alpha = 0.4f))
                             .clickable(enabled = isFormValid && !isSaving) {
                                 if (!isFormValid) {
-                                    Toast.makeText(context, "请检查表单错误", Toast.LENGTH_SHORT).show()
+                                    AppSnackbar.show(message = "请检查表单错误", duration = SnackbarDuration.Short)
                                     return@clickable
                                 }
 
@@ -806,7 +787,7 @@ fun FuelScreen(
 
                                 val onResult: (Result<Unit>) -> Unit = { result ->
                                     isSaving = false
-                                    if (result.isSuccess) onSaved() else Toast.makeText(context, "保存失败：${result.exceptionOrNull()?.message ?: "未知错误"}", Toast.LENGTH_LONG).show()
+                                    if (result.isSuccess) onSaved() else AppSnackbar.show(message = "保存失败：${result.exceptionOrNull()?.message ?: "未知错误"}", duration = SnackbarDuration.Long)
                                 }
 
                                 try {
@@ -814,7 +795,7 @@ fun FuelScreen(
                                     else viewModel.addFuelRecord(recordToSave, onResult)
                                 } catch (e: Exception) {
                                     isSaving = false
-                                    Toast.makeText(context, "系统异常：${e.message}", Toast.LENGTH_LONG).show()
+                                    AppSnackbar.show(message = "系统异常：${e.message}", duration = SnackbarDuration.Long)
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -830,32 +811,31 @@ fun FuelScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
-    }
+        }
 
     // ✅ 删除确认弹窗
-    if (showDeleteDialog && onDelete != null) {
-        MiuixConfirmDialog(
+    MiuixConfirmDialog(
             title = "删除记录",
             message = "确定删除该条加油记录吗？\n 删除后相关油耗计算将重新推导。",
+            show = showDeleteDialog && onDelete != null,
             confirmText = "删除",
             onConfirm = {
                 showDeleteDialog = false
-                onDelete()
+                onDelete?.invoke()
             },
             onDismiss = { showDeleteDialog = false }
         )
-    }
 
-    if (showFuelGradePicker) {
-        HyperFuelGradePickerDialog(
-            fuelGrade,
-            fuelGradeOptions,
-            { fuelGrade = it; showFuelGradePicker = false },
-            { showFuelGradePicker = false })
-    }
-    if (showDatePicker) {
-        MiuixDatePickerDialog(
+    HyperFuelGradePickerDialog(
+            currentValue = fuelGrade,
+            options = fuelGradeOptions,
+            show = showFuelGradePicker,
+            onSelected = { fuelGrade = it; showFuelGradePicker = false },
+            onDismiss = { showFuelGradePicker = false }
+        )
+    MiuixDatePickerDialog(
             initialTimestamp = timestamp,
+            show = showDatePicker,
             title = "选择加油时间",
             onSelected = { selectedTimestamp ->
                 timestamp = selectedTimestamp
@@ -873,8 +853,7 @@ private fun InitialRecordEditScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit
 ) {
-    val vehicle by viewModel.currentVehicle.collectAsState()
-    val context = LocalContext.current
+    val vehicle by viewModel.currentVehicle.collectAsStateWithLifecycle()
 
     val capacity = vehicle?.tankCapacity ?: 0.0
     val isVehicleMatched = vehicle?.id == record.vehicleId
@@ -1180,67 +1159,52 @@ private fun InitialRecordEditScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                top = WindowInsets.statusBars.asPaddingValues()
-                    .calculateTopPadding() + 16.dp,
-                bottom = 24.dp,
-                start = 16.dp,
-                end = 16.dp
-            ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+    MiuixGlassPageScaffold(
+        title = "编辑初始记录",
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-        ) {
-            MiuixBackButton(onClick = onBack)
-            Spacer(Modifier.width(8.dp))
-
-            Text(
-                text = "编辑初始记录",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = adaptiveBackgroundTitleColor(
-                    MiuixTheme.colorScheme.onBackground
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .then(scrollModifier)
+                .padding(
+                    bottom = 24.dp,
+                    start = 16.dp,
+                    end = 16.dp
                 ),
-                style = adaptiveBackgroundTitleStyle()
-            )
-        }
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MiuixPageHeader(horizontalPadding = 0.dp)
 
-        when {
-            vehicle == null -> {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(200.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
+            when {
+                vehicle == null -> {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
 
-            !isVehicleMatched -> {
-                MiuixCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 20.dp
-                ) {
-                    Text(
-                        text = "当前车辆与这条初始记录不一致，请先切换到所属车辆后再编辑。",
-                        modifier = Modifier.padding(16.dp),
-                        color = MiuixTheme.colorScheme.error
-                    )
+                !isVehicleMatched -> {
+                    MiuixCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 20.dp
+                    ) {
+                        Text(
+                            text = "当前车辆与这条初始记录不一致，请先切换到所属车辆后再编辑。",
+                            modifier = Modifier.padding(16.dp),
+                            color = MiuixTheme.colorScheme.error
+                        )
+                    }
                 }
-            }
 
-            else -> {
+                else -> {
                 // 初始状态
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -1514,10 +1478,10 @@ private fun InitialRecordEditScreen(
     }
 
     // 修改确认
-    if (showConfirmDialog) {
-        MiuixConfirmDialog(
+    MiuixConfirmDialog(
             title = "确认修改初始记录",
             message = "初始时间、里程或初始油量变化后，相关历史油耗计算可能发生变化。\n 开启本次加油交易时，交易金额会保存在这条初始记录中；关闭交易开关时，这笔交易信息会被清空。",
+            show = showConfirmDialog,
             confirmText = "确认修改",
             confirmColor = MiuixTheme.colorScheme.primary,
             onConfirm = {
@@ -1544,31 +1508,22 @@ private fun InitialRecordEditScreen(
                         if (result.isSuccess) {
                             onSaved()
                         } else {
-                            Toast.makeText(
-                                context,
-                                "修改失败：${result.exceptionOrNull()?.message ?: "未知错误"}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            AppSnackbar.show(message = "修改失败：${result.exceptionOrNull()?.message ?: "未知错误"}", duration = SnackbarDuration.Long)
                         }
                     }
                 } catch (e: Exception) {
                     isSaving = false
-                    Toast.makeText(
-                        context,
-                        "修改失败：${e.message ?: "未知错误"}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    AppSnackbar.show(message = "修改失败：${e.message ?: "未知错误"}", duration = SnackbarDuration.Long)
                 }
             },
             onDismiss = {
                 showConfirmDialog = false
             }
         )
-    }
 
-    if (showDatePicker) {
-        MiuixDatePickerDialog(
+    MiuixDatePickerDialog(
             initialTimestamp = timestamp,
+            show = showDatePicker,
             title = "选择初始时间",
             onSelected = { selectedTimestamp ->
                 timestamp = selectedTimestamp
@@ -1578,12 +1533,11 @@ private fun InitialRecordEditScreen(
                 showDatePicker = false
             }
         )
-    }
 
-    if (showFuelGradePicker) {
-        HyperFuelGradePickerDialog(
+    HyperFuelGradePickerDialog(
             currentValue = fuelGrade,
             options = fuelGradeOptions,
+            show = showFuelGradePicker,
             onSelected = {
                 fuelGrade = it
                 showFuelGradePicker = false
@@ -1617,35 +1571,28 @@ private fun MiuixSwitchRow(checked: Boolean, text: String, onCheckedChange: (Boo
 private fun HyperFuelGradePickerDialog(
     currentValue: String,
     options: List<String>,
+    show: Boolean,
     onSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var selectedGrade by remember { mutableStateOf(currentValue) }
-    Dialog(onDismissRequest = onDismiss) {
-        MiuixCard(
+    LaunchedEffect(show, currentValue) {
+        if (show) selectedGrade = currentValue
+    }
+    MiuixBottomSheetWrapper(
+        title = "选择油品标号",
+        show = show,
+        onDismiss = onDismiss,
+        onConfirm = { onSelected(selectedGrade) }
+    ) {
+        WheelList(
+            selectedValue = selectedGrade,
+            items = options,
             modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 24.dp
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("取消", fontSize = 15.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.clickable { onDismiss() }.padding(8.dp))
-                    Text("选择油品标号", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
-                    Text("确定", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.primary, modifier = Modifier.clickable { onSelected(selectedGrade) }.padding(8.dp))
-                }
-                WheelList(
-                    selectedValue = selectedGrade,
-                    items = options,
-                    modifier = Modifier.fillMaxWidth(),
-                    visibleCount = 5,
-                    style = WheelStyle.Plain,
-                    itemLabel = { it },
-                    onChange = { selectedGrade = it }
-                )
-            }
-        }
+            visibleCount = 5,
+            style = WheelStyle.Plain,
+            itemLabel = { it },
+            onChange = { selectedGrade = it }
+        )
     }
 }

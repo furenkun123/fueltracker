@@ -93,6 +93,8 @@ object XiaoxiongCsvImporter {
                         skipCount++
                         return@forEachCsvLine
                     }
+                    // 始终以油量 × 单价作为原价；CSV 缺少原价时按实付金额估算油量。
+                    val calculatedOriginalPrice = volume * unitPrice
 
                     val noteParts = mutableListOf("小熊导入")
 
@@ -106,7 +108,7 @@ object XiaoxiongCsvImporter {
 
                     val finalNote = noteParts.joinToString(" · ")
 
-                    val finalDiscount = validOriginalPrice?.let { orig ->
+                    val finalDiscount = calculatedOriginalPrice.let { orig ->
                         val diff = orig - paidAmount
                         if (diff > 0.01) diff else null
                     }
@@ -119,7 +121,7 @@ object XiaoxiongCsvImporter {
                             volume = volume,
                             unitPrice = unitPrice,
                             actualPaidAmount = paidAmount,
-                            totalAmount = validOriginalPrice,
+                            totalAmount = calculatedOriginalPrice,
                             discount = finalDiscount,
                             fuelGrade = normalizeFuelGrade(fuelGrade),
                             isFull = isFull,

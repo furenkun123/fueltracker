@@ -9,28 +9,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,8 +51,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fueltracker.data.CarBrand
 import com.fueltracker.data.CarDatabase
-import com.fueltracker.ui.miuix.MiuixBackButton
+import com.fueltracker.ui.miuix.MiuixAppIcons
 import com.fueltracker.ui.miuix.MiuixButton
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
+import com.fueltracker.ui.miuix.MiuixSearchTextField
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -81,6 +86,9 @@ fun BrandSelectorScreen(
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
+    val isSearchPinned by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex >= 1 }
+    }
     val searchHeaderOffset = with(LocalDensity.current) { 58.dp.roundToPx() }
 
     var allBrands by remember { mutableStateOf<List<CarBrand>>(emptyList()) }
@@ -91,7 +99,7 @@ fun BrandSelectorScreen(
         isLoading = true
         try {
             ensureDbLoaded(carDatabase)
-            allBrands = carDatabase.brandsByLetter().flatMap { (letter, brands) ->
+            allBrands = carDatabase.brandsByLetter().flatMap { [letter, brands] ->
                 brands.map { brand -> CarBrand(brand, letter) }
             }
         } catch (e: CancellationException) {
@@ -112,49 +120,44 @@ fun BrandSelectorScreen(
 
     val letters = remember(filteredBrands) { filteredBrands.keys.toList() }
 
-    // 👇 更新索引映射：0.标题 1.搜索框（去掉了手动输入的占位）
+    // 标题是第 0 项，搜索吸顶项是第 1 项，品牌分组从第 2 项开始。
     val letterIndexMap = remember(filteredBrands) {
         val map = mutableMapOf<String, Int>()
         var idx = 2
-        filteredBrands.forEach { (letter, brands) ->
+        filteredBrands.forEach { [letter, brands] ->
             map[letter] = idx
             idx += 1 + brands.size
         }
         map
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
+    MiuixGlassPageScaffold(
+        title = "选择品牌",
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+      Box(
+        Modifier.fillMaxSize()
             .background(lightenPickerBackground(MiuixTheme.colorScheme.background))
-            .statusBarsPadding()
-    ) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+            .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+            .imePadding()
+      ) {
         if (isLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            Column(Modifier.fillMaxSize()) {
+                MiuixPageHeader(title = "选择品牌", onBack = onBack)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
             }
         } else {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f)) {
-                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                        // 标题作为列表首项，行为与首页标题一致：随内容自然滚出。
-                        item(key = "brand_title") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                MiuixBackButton(onClick = onBack)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = "选择品牌",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MiuixTheme.colorScheme.onBackground
-                                )
-                            }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().then(scrollModifier)
+                    ) {
+                        item(key = "page_title") {
+                            MiuixPageHeader()
                         }
 
                         // 搜索框吸顶，滚动时始终保留在顶部
@@ -162,6 +165,15 @@ fun BrandSelectorScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .then(
+                                        if (isSearchPinned) {
+                                            Modifier.windowInsetsPadding(
+                                                WindowInsets.statusBars.only(WindowInsetsSides.Top)
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                                     .background(lightenPickerBackground(MiuixTheme.colorScheme.background))
                             ) {
                                 BrandSearchBox(
@@ -192,7 +204,7 @@ fun BrandSelectorScreen(
                                 )
                             }
                         } else {
-                            filteredBrands.forEach { (letter, brands) ->
+                            filteredBrands.forEach { [letter, brands] ->
                                 // 👇 字母头
                                 item(key = "letter_$letter") {
                                     Box(
@@ -269,37 +281,21 @@ private fun BrandSearchBox(
         contentAlignment = Alignment.CenterStart
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Search, null, tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(18.dp))
+            Icon(MiuixAppIcons.Search, null, tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
 
-            // 👇 替换为无边框的 BasicTextField
-            androidx.compose.foundation.text.BasicTextField(
+            MiuixSearchTextField(
                 value = value,
                 onValueChange = onValueChange,
+                placeholder = "搜索汽车品牌...",
                 modifier = Modifier.weight(1f),
-                textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = 14.sp,
-                    color = MiuixTheme.colorScheme.onSurface
-                ),
-                singleLine = true,
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(MiuixTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearchAction() }),
-                decorationBox = { innerTextField ->
-                    if (value.isEmpty()) {
-                        Text(
-                            text = "搜索汽车品牌...",
-                            fontSize = 14.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary
-                        )
-                    }
-                    innerTextField()
-                }
+                onKeyboardAction = { onSearchAction() }
             )
 
             if (value.isNotEmpty()) {
                 IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Clear, "清除", tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(16.dp))
+                    Icon(MiuixAppIcons.SearchBoxClear, "清除", tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -325,7 +321,7 @@ private fun EmptyBrandState(
     ) {
         // 👇 2. 加一个搜索无结果的图标，提升优雅感 (如果报错，请 Alt+Enter 导入)
         Icon(
-            imageVector = Icons.Default.SearchOff, // 或者用 Icons.Outlined.SearchOff
+            imageVector = MiuixAppIcons.NoContent,
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.5f),
             modifier = Modifier.size(48.dp)
@@ -380,7 +376,11 @@ private fun BrandRow(brand: CarBrand, isSelected: Boolean, onClick: () -> Unit) 
 @Composable
 private fun AlphabetIndexBar(letters: List<String>, onLetterClick: (String) -> Unit) {
     Column(
-        modifier = Modifier.width(28.dp).fillMaxHeight().padding(vertical = 8.dp),
+        modifier = Modifier
+            .width(28.dp)
+            .fillMaxHeight()
+            .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         letters.forEach { letter ->

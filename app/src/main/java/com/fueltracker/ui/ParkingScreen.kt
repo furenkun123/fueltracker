@@ -1,9 +1,9 @@
 package com.fueltracker.ui
 
 import android.Manifest
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,24 +12,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,20 +36,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fueltracker.data.CATEGORY_PARKING
 import com.fueltracker.data.ExpenseRecord
-import com.fueltracker.ui.miuix.MiuixBackButton
+import com.fueltracker.ui.miuix.MiuixAppIcons
 import com.fueltracker.ui.miuix.MiuixButton
 import com.fueltracker.ui.miuix.MiuixChip
 import com.fueltracker.ui.miuix.MiuixFormCard
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
 import com.fueltracker.ui.miuix.MiuixTextField
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleColor
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleStyle
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
+import com.fueltracker.util.AppSnackbar
 import com.fueltracker.util.LocationHelper
 import com.fueltracker.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -73,7 +69,7 @@ fun ParkingScreen(
 ) {
     val isEditMode = record != null
     val context = LocalContext.current
-    val expenses by viewModel.expenses.collectAsState()
+    val expenses by viewModel.expenses.collectAsStateWithLifecycle()
 
     // 提取常用位置
     val recentLocations = remember(expenses, record) {
@@ -121,7 +117,7 @@ fun ParkingScreen(
             val name = LocationHelper.getCurrentLocationName(context)
             isLocating = false
             if (name != null) locationCandidate = name
-            else Toast.makeText(context, "定位失败，请手动输入", Toast.LENGTH_SHORT).show()
+            else AppSnackbar.show(message = "定位失败，请手动输入", duration = SnackbarDuration.Short)
         }
     }
 
@@ -129,7 +125,7 @@ fun ParkingScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants.values.any { it }) performLocate()
-        else Toast.makeText(context, "未授权定位权限", Toast.LENGTH_SHORT).show()
+        else AppSnackbar.show(message = "未授权定位权限", duration = SnackbarDuration.Short)
     }
 
     fun startLocate() {
@@ -144,39 +140,27 @@ fun ParkingScreen(
 
     val amount = amountText.toDoubleOrNull() ?: 0.0
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .navigationBarsPadding(),
-        contentPadding = PaddingValues(
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp,
-            bottom = 24.dp,
-            start = 16.dp,
-            end = 16.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // 1. 标题与返回键作为第一个 item
-        item(key = "parking_title") {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            ) {
-                MiuixBackButton(onClick = onBack)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (isEditMode) "编辑停车" else "记停车",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = adaptiveBackgroundTitleColor(
-                        MiuixTheme.colorScheme.onBackground
-                    ),
-                    style = adaptiveBackgroundTitleStyle()
-                )
-            }
+    MiuixGlassPageScaffold(
+        title = if (isEditMode) "编辑停车" else "记停车",
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.background)
+                .imePadding()
+                .then(scrollModifier),
+            contentPadding = PaddingValues(
+                bottom = 24.dp,
+                start = 16.dp,
+                end = 16.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+        item(key = "page_title") {
+            MiuixPageHeader(horizontalPadding = 0.dp)
         }
 
         // 2. 位置选择卡片
@@ -188,7 +172,7 @@ fun ParkingScreen(
                     trailingIcon = {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = !isLocating) { startLocate() }, contentAlignment = Alignment.Center) {
                             if (isLocating) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Default.LocationOn, "定位", tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                            else Icon(MiuixAppIcons.Location, "定位", tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                         }
                     }
                 )
@@ -205,7 +189,7 @@ fun ParkingScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.LocationOn,
+                                imageVector = MiuixAppIcons.Location,
                                 contentDescription = null,
                                 tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(14.dp)
@@ -346,16 +330,13 @@ fun ParkingScreen(
                         if (result.isSuccess) {
                             onSaved()
                         } else {
-                            Toast.makeText(
-                                context,
-                                "保存失败：${result.exceptionOrNull()?.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            AppSnackbar.show(message = "保存失败：${result.exceptionOrNull()?.message}", duration = SnackbarDuration.Long)
                         }
                     }
                     if (isEditMode) viewModel.updateExpense(newRecord, onResult) else viewModel.addExpense(newRecord, onResult)
                 }
             )
+        }
         }
     }
 }

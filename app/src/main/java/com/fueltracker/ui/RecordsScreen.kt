@@ -8,24 +8,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalGasStation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,19 +35,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.components.LazyColumnScrollbar
 import com.fueltracker.ui.components.WheelList
 import com.fueltracker.ui.components.WheelStyle
 import com.fueltracker.ui.components.scrollToHideFab
+import com.fueltracker.ui.miuix.MiuixAppIcons
 import com.fueltracker.ui.miuix.MiuixCard
 import com.fueltracker.ui.miuix.MiuixChip
 import com.fueltracker.ui.miuix.MiuixFilterChip
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
 import com.fueltracker.ui.miuix.MiuixTextButton
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
 import com.fueltracker.ui.miuix.dialogs.MiuixBottomSheetWrapper
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleColor
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleStyle
 import com.fueltracker.util.ConsumptionResult
 import com.fueltracker.util.FuelCalculator
 import com.fueltracker.util.IntervalConfidence
@@ -79,8 +76,8 @@ fun RecordsScreen(
     viewModel: MainViewModel,
     onEdit: (FuelRecord) -> Unit
 ) {
-    val records by viewModel.records.collectAsState()
-    val vehicle by viewModel.currentVehicle.collectAsState()
+    val records by viewModel.records.collectAsStateWithLifecycle()
+    val vehicle by viewModel.currentVehicle.collectAsStateWithLifecycle()
     val scrollKey = "records:${vehicle?.id ?: "none"}"
     val savedScroll = remember(viewModel, scrollKey) {
         viewModel.getPageScrollPosition(scrollKey)
@@ -98,12 +95,11 @@ fun RecordsScreen(
         androidx.compose.runtime.snapshotFlow {
             listState.firstVisibleItemIndex to
                     listState.firstVisibleItemScrollOffset
-        }.collect { (index, offset) ->
+        }.collect { [index, offset] ->
             viewModel.savePageScrollPosition(scrollKey, index, offset)
         }
     }
 
-    val isFloating = viewModel.isFloatingBottomBar
 
     val outlierSensitivity = OutlierSensitivityPreferences.mode
     val filterType = viewModel.recordsFilterType
@@ -112,7 +108,7 @@ fun RecordsScreen(
     val dateBoundaryKey = rememberDateBoundaryKey()
 
 // 根据筛选条件确定统计时间范围
-    val (startTime, endTime) = remember(
+    val [startTime, endTime] = remember(
         filterType,
         selectedYear,
         selectedMonth,
@@ -254,31 +250,26 @@ fun RecordsScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    MiuixGlassPageScaffold(
+        title = "加油记录",
+        backdrop = LocalFuelGlassBackdrop.current,
+        includeNavigationBarInset = false
+    ) { scrollModifier ->
+      Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .scrollToHideFab(listState, viewModel),
+                .scrollToHideFab(listState, viewModel)
+                .then(scrollModifier),
             contentPadding = PaddingValues(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 24.dp,
-                bottom = if (isFloating) 120.dp else 80.dp
+                top = 0.dp,
+                bottom = 112.dp
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            item(key = "records_title") {
-                Text(
-                    text = "加油记录",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = adaptiveBackgroundTitleColor(
-                        MiuixTheme.colorScheme.onBackground
-                    ),
-                    style = adaptiveBackgroundTitleStyle(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 15.dp)
-                )
+            item(key = "page_title") {
+                MiuixPageHeader()
             }
 
             // 筛选卡片
@@ -327,11 +318,11 @@ fun RecordsScreen(
         )
     }
 
-    if (showDatePicker) {
-        YearMonthPickerSheet(
+    YearMonthPickerSheet(
             initialYear = selectedYear,
             initialMonth = selectedMonth,
             availableYears = availableYears,
+            show = showDatePicker,
             onSelect = { y, m ->
                 viewModel.updateRecordsFilter(
                     type = "按年月",
@@ -652,6 +643,7 @@ private fun YearMonthPickerSheet(
     initialYear: Int,
     initialMonth: Int,
     availableYears: List<Int>,
+    show: Boolean,
     onSelect: (Int, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -662,9 +654,16 @@ private fun YearMonthPickerSheet(
     var tempMonth by remember {
         mutableIntStateOf(initialMonth)
     }
+    LaunchedEffect(show, initialYear, initialMonth) {
+        if (show) {
+            tempYear = initialYear
+            tempMonth = initialMonth
+        }
+    }
 
     MiuixBottomSheetWrapper(
         title = "选择年月",
+        show = show,
         onDismiss = onDismiss,
         onConfirm = {
             onSelect(tempYear, tempMonth)
@@ -710,7 +709,7 @@ private fun YearMonthPickerSheet(
 private fun EmptyRecordsState(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(64.dp).width(64.dp).background(MiuixTheme.colorScheme.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.LocalGasStation, null, tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.height(32.dp).width(32.dp))
+            Icon(MiuixAppIcons.Car, null, tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.height(32.dp).width(32.dp))
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text("暂无加油记录", fontSize = 16.sp, fontWeight = FontWeight.Medium)

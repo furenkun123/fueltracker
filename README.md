@@ -1,215 +1,186 @@
-# 🚗 FuelTracker（随记油耗）
+# FuelTracker（随记油耗）
 
-一款注重简洁体验的 Android 车辆油耗与日常记账应用。
+一款用于记录车辆油耗和日常用车开支的 Android 应用。FuelTracker 使用 Kotlin、Jetpack Compose 和 Room 构建，数据优先保存在本地设备，并以 Miuix 组件呈现贴近 MIUI / HyperOS 的界面。
 
-FuelTracker 基于 **Kotlin** 和 **Jetpack Compose** 开发，采用本地数据存储，支持多车辆管理、油耗计算、用车费用记录、停车辅助和数据备份等功能。
+![FuelTracker 界面预览](https://github.com/user-attachments/assets/c217f8fb-eadf-4393-befc-a1ca97206981)
+![FuelTracker 界面预览](https://github.com/user-attachments/assets/acf1b8e3-fbd8-4919-965f-d5b8e645c92b)
+![FuelTracker 界面预览](https://github.com/user-attachments/assets/ce3e5352-d449-4179-bf7f-1123b73fbfc1)
 
-项目逐步引入 **Miuix** 组件库，尝试打造更贴近 MIUI / HyperOS 设计语言的界面体验。
 
-<p style="text-align: center;">
-  <img src="https://github.com/user-attachments/assets/c217f8fb-eadf-4393-befc-a1ca97206981" style="width: 200px;" alt=""/>
-  <img src="https://github.com/user-attachments/assets/acf1b8e3-fbd8-4919-965f-d5b8e645c92b" style="width: 200px;" alt=""/>
-  <img src="https://github.com/user-attachments/assets/ce3e5352-d449-4179-bf7f-1123b73fbfc1" style="width: 200px;" alt=""/>
-</p>
-
-## ✨ 交流与反馈
+## 交流与反馈
 
 欢迎通过 QQ 群交流使用体验、反馈问题或提出建议：
 
-[点击加入 QQ 群](https://qm.qq.com/q/FiXPEN4Ysm)
+[加入 QQ 群](https://qm.qq.com/q/FiXPEN4Ysm)
 
-## ✨ 核心功能
+## 功能
 
-- **⛽ 油耗统计与分析**：以满箱法为基础，结合多条加油记录进行油耗计算，支持漏记记录处理、数据校验和异常数据识别，尽可能减少错误数据对统计结果的影响。
-- **🔀 油耗算法切换**：提供不同的油耗计算方式，用户可以根据记录习惯和数据情况选择合适的算法。不同算法的统计结果可能存在差异。
-- **🚙 多车辆管理**：支持添加、编辑、删除和切换车辆，分别管理不同车辆的加油记录、油耗数据与用车费用。
-- **🧾 日常费用记录**：记录停车、保养、高速等车辆相关支出，方便统计和查看用车成本。
-- **🅿️ 智慧停车**：记录停车位置、楼层和车位信息，通过首页卡片和通知辅助记忆停车地点，支持取车操作。
-- **🔄 数据备份与迁移**：支持 JSON 数据导出与恢复，也支持导入“小熊油耗”网页版导出的 CSV 历史记录，帮助用户迁移个人加油数据，并进行数据解析、去重与校验。
-- **📊 数据统计**：支持按车辆、年份和月份查看加油记录、油耗趋势及费用情况。
-- **🎨 个性化界面**：支持深色模式、背景设置、圆角布局和流畅动画；部分界面使用背景模糊与悬浮玻璃效果。
+- **油耗记录与统计**：按加油记录计算油耗，查看平均油耗、加油量、费用和油耗趋势；提供不同计算方式与异常数据识别。
+- **多车辆管理**：添加、编辑、切换车辆，分别查看各车辆的记录与统计。
+- **用车费用管理**：记录停车、保养、高速等开支，并按类别查看费用。
+- **停车辅助**：保存停车位置、楼层和车位信息，可使用定位辅助记录；此功能可在设置中关闭。
+- **数据迁移与备份**：导出、恢复 JSON 备份，或导入小熊油耗网页版导出的 CSV 历史记录。
+- **界面个性化**：支持深色模式、自定义背景，以及 Miuix 玻璃和模糊效果。
 
-## 🧮 关于油耗计算
+## 油耗计算说明
 
-FuelTracker 的油耗统计并不是简单地将某一次加油量除以行驶里程。
+油耗统计以连续加油记录建立计算区间，满箱记录是计算的重要依据。初始里程记录、后续里程和加油量、是否加满以及记录间隔等都会影响可用区间和统计结果。漏记、非满箱或数据异常时，部分记录可能无法形成有效的油耗结果。
 
-应用以满箱法为基础，结合连续加油记录建立计算区间，并对漏记加油、非满箱记录和异常数据进行处理。
+应用提供多种计算方式，结果可能存在差异。油耗结果是根据用户录入数据计算的参考值，不应作为车辆检测或维修判断的唯一依据。
 
-需要注意：
+## 技术栈
 
-- 满箱记录是建立可靠计算区间的重要依据。
-- 漏记记录可能影响部分区间的计算，需要结合前后记录判断。
-- 异常里程、异常加油量等数据可能被识别或排除。
-- 不同计算算法可能采用不同的数据处理方式，因此统计结果不一定完全相同。
-- 记录越完整、里程和加油量越准确，统计结果通常越有参考价值。
+| 技术                             | 用途                             |
+|----------------------------------|----------------------------------|
+| Kotlin、Jetpack Compose          | Android 应用与声明式界面         |
+| Miuix                            | Compose 组件、偏好设置与玻璃效果 |
+| Room                             | 本地数据库                       |
+| ViewModel、StateFlow、Coroutines | 页面状态与异步任务               |
+| Kotlinx Serialization            | JSON 数据序列化与备份            |
 
-油耗数据属于根据用户输入记录计算得出的估算结果，仅供个人用车记录和参考，不应作为车辆检测、维修或其他专业判断的唯一依据。
+## 项目结构
 
-## 🛠️ 技术栈
+```text
+FuelTracker/
 
-| 技术                                            | 用途                         |
-|-------------------------------------------------|------------------------------|
-| Kotlin                                          | 主要开发语言                 |
-| Jetpack Compose                                 | 声明式 UI 框架               |
-| [Miuix](https://github.com/compose-miuix/miuix) | Compose UI 组件库            |
-| MVVM、ViewModel、StateFlow                      | 界面状态管理与业务逻辑组织   |
-| Room                                            | 本地数据库持久化             |
-| Kotlin Coroutines                               | 异步任务与协程管理           |
-| Kotlinx Serialization                           | JSON 序列化与数据备份        |
-| Kyant Backdrop                                  | 部分界面的背景模糊与玻璃效果 |
-| Kyant Shapes                                    | 自定义形状支持               |
+├── app/
+│   ├── build.gradle.kts             # Android 模块、SDK、构建类型与依赖
+│   ├── proguard-rules.pro           # R8/ProGuard 规则
+│   ├── schemas/                     # Room 数据库版本 4–7 的 Schema 快照
+│   └── src/
+│       ├── main/
+│       │   ├── assets/
+│       │   │   └── car_brands.json  # 本地车型、年款和车辆参数目录
+│       │   ├── keepRules/
+│       │   │   └── rules.keep       # 供构建流程使用的保留规则
+│       │   ├── res/
+│       │   │   ├── drawable/        # 启动器图标矢量图层
+│       │   │   ├── mipmap-*/        # 各屏幕密度的应用图标
+│       │   │   ├── values/          # 颜色、字符串和系统主题资源
+│       │   │   └── xml/             # Android 自动备份与数据提取规则
+│       │   ├── java/com/fueltracker/
+│       │   │   ├── data/            # Room 持久化与车辆目录
+│       │   │   │   ├── AppDatabase.kt          # 应用数据库及迁移
+│       │   │   │   ├── FuelRecord.kt            # 加油记录实体
+│       │   │   │   ├── FuelDao.kt               # 加油记录查询
+│       │   │   │   ├── ExpenseRecord.kt         # 费用记录实体
+│       │   │   │   ├── ExpenseDao.kt            # 费用记录查询
+│       │   │   │   ├── Vehicle.kt               # 车辆实体
+│       │   │   │   ├── VehicleDao.kt            # 车辆查询
+│       │   │   │   ├── CustomCategoryEntity.kt  # 自定义费用类别实体
+│       │   │   │   ├── CustomCategoryDao.kt     # 自定义类别查询
+│       │   │   │   ├── ExpenseCategoryStore.kt  # 费用类别存取
+│       │   │   │   ├── CarBrand.kt              # 品牌与车型数据模型
+│       │   │   │   ├── CarCatalog.kt            # 车型目录读取与访问
+│       │   │   │   └── CarDatabase.kt           # 车辆目录数据库封装
+│       │   │   ├── notif/           # 停车通知与通知动作接收
+│       │   │   │   ├── ParkingNotification.kt
+│       │   │   │   └── ParkingActionReceiver.kt
+│       │   │   ├── ui/              # Compose 页面与可复用界面
+│       │   │   │   ├── HomeScreen.kt             # 首页统计与车辆卡片
+│       │   │   │   ├── RecordsScreen.kt          # 加油记录列表
+│       │   │   │   ├── ExpenseScreen.kt          # 费用统计与列表
+│       │   │   │   ├── ExpenseEditScreen.kt      # 新增/编辑费用
+│       │   │   │   ├── FuelScreen.kt             # 新增/编辑加油记录
+│       │   │   │   ├── ParkingScreen.kt          # 停车记录与辅助
+│       │   │   │   ├── VehicleScreen.kt          # 新增/编辑车辆
+│       │   │   │   ├── SettingsScreen.kt         # 设置入口与选项
+│       │   │   │   ├── SettingsComponents.kt     # 设置页卡片与行组件
+│       │   │   │   ├── BrandSelectorScreen.kt    # 品牌选择
+│       │   │   │   ├── CarPickerFlow.kt          # 车型选择流程
+│       │   │   │   ├── CarPickerPages.kt         # 车系、年款等选择页
+│       │   │   │   ├── CarCatalogHelper.kt       # 车型筛选与展示辅助
+│       │   │   │   ├── DateBoundary.kt           # 日期范围辅助
+│       │   │   │   ├── components/               # 页面共用 UI 组件
+│       │   │   │   │   ├── VehicleCard.kt        # 车辆信息卡片
+│       │   │   │   │   ├── TrendCharts.kt        # 油耗趋势图表
+│       │   │   │   │   ├── ExpenseCards.kt       # 费用统计卡片
+│       │   │   │   │   ├── WheelList.kt          # 滚轮选择列表
+│       │   │   │   │   ├── LazyColumnScrollbar.kt
+│       │   │   │   │   ├── ScrollHideEffect.kt   # 随滚动显隐效果
+│       │   │   │   │   ├── VehicleCoverCropSheet.kt   # 车辆封面裁剪
+│       │   │   │   │   └── VehicleCoverEditorSheet.kt # 车辆封面编辑
+│       │   │   │   ├── miuix/                    # Miuix 控件封装
+│       │   │   │   │   ├── MiuixCards.kt         # 卡片与分组
+│       │   │   │   │   ├── MiuixButtons.kt       # 按钮
+│       │   │   │   │   ├── MiuixControls.kt      # 开关等控件
+│       │   │   │   │   ├── MiuixInputFields.kt   # 输入框
+│       │   │   │   │   ├── MiuixChips.kt         # 筛选标签
+│       │   │   │   │   ├── MiuixNavigationBar.kt # 底部导航栏
+│       │   │   │   │   ├── MiuixTopBar.kt        # 顶栏与页面标题
+│       │   │   │   │   ├── MiuixAppIcons.kt      # 应用图标映射
+│       │   │   │   │   └── dialogs/              # 日期、设置、更新和底部弹层
+│       │   │   │   └── theme/                    # 主题和个性化背景
+│       │   │   │       ├── Theme.kt
+│       │   │   │       ├── ThemeMode.kt
+│       │   │   │       ├── ThemePreferences.kt
+│       │   │   │       ├── Color.kt
+│       │   │   │       ├── Type.kt
+│       │   │   │       ├── BackgroundPreferences.kt
+│       │   │   │       ├── AdaptiveBackgroundText.kt
+│       │   │   │       └── VehicleCoverPreferences.kt
+│       │   │   ├── util/           # 业务计算、备份、导入与系统能力
+│       │   │   │   ├── FuelCalculator.kt         # 油耗计算
+│       │   │   │   ├── ExpenseCalculator.kt      # 费用统计
+│       │   │   │   ├── BackupManager.kt           # JSON 备份与恢复
+│       │   │   │   ├── XiaoxiongCsvImporter.kt    # 小熊油耗 CSV 导入
+│       │   │   │   ├── LocationHelper.kt          # 定位与地址解析
+│       │   │   │   ├── FormatUtils.kt             # 数值和日期格式化
+│       │   │   │   ├── ParkingFeaturePreferences.kt
+│       │   │   │   ├── OutlierSensitivityPreferences.kt
+│       │   │   │   ├── UpdateLogManager.kt        # 更新说明状态
+│       │   │   │   └── AppSnackbar.kt             # 应用提示消息
+│       │   │   ├── viewmodel/
+│       │   │   │   └── MainViewModel.kt           # 页面状态、导航与数据操作
+│       │   │   ├── FuelTrackerApp.kt              # Compose 应用入口与主导航
+│       │   │   ├── FuelTrackerApplication.kt      # Application 初始化
+│       │   │   └── MainActivity.kt                # Android Activity 入口
+│       │   └── AndroidManifest.xml
+│       └── test/java/com/fueltracker/util/
+│           ├── FuelCalculatorTest.kt             # 油耗计算测试
+│           └── ExpenseCalculatorTest.kt          # 费用计算测试
+└── README.md
+```
 
-## 🚗 车辆数据库说明
-
-项目内置车辆数据库：
-
-`app/src/main/assets/car_brands.json`
-
-其中包含车型名称、年款、油箱容量、能源类型及燃油标号等车辆资料。
-
-相关数据来源于第三方公开资料，经过整理、筛选和清洗后用于车型查询。
-
-**需要特别说明：**
-
-- 本项目与相关数据来源网站不存在官方合作或授权关系。
-- 公开可访问的数据不代表其可以不受限制地再分发。
-- 车辆资料可能存在遗漏、错误或过时的情况，实际车辆参数请以车辆说明书及厂商资料为准。
-- 如果相关权利人认为数据使用存在问题，请通过项目反馈渠道联系作者核实处理。
-
-## 🔄 第三方数据兼容说明
-
-FuelTracker 支持导入由「小熊油耗」网页版导出的个人历史记录 CSV 文件，方便用户将已有的加油记录迁移至本应用。
-
-需要特别说明：
-
-- 本功能仅提供 CSV 数据格式解析与兼容，不代表 FuelTracker 与小熊油耗或其开发运营方存在官方合作、授权或隶属关系。
-- 「小熊油耗」为其原权利人所有的产品名称及相关标识。
-- 本项目不包含小熊油耗的原始程序代码、官方用户数据库或其在线服务。
-- 导入的数据由用户自行从相关服务导出，并主动选择文件导入。
-- 用户应确保所导入的数据具有合法使用权限，不应导入或传播未经授权的他人个人数据。
-
-本功能仅用于个人历史数据迁移与管理，不应被理解为对小熊油耗服务或其数据资源的替代。
-## 🔒 隐私与数据处理
-
-FuelTracker 采用本地优先的数据管理方式，尽量减少用户个人信息的收集和处理。
-
-### 1. 数据存储
-
-车辆信息、加油记录、油耗数据、费用记录、停车信息及应用设置等核心数据主要保存在用户设备本地。
-
-应用不提供用户注册、账号登录或开发者自建云同步服务。
-
-### 2. 位置信息
-
-应用仅在停车辅助等相关功能中，根据用户授权使用 Android 设备的定位能力，以辅助获取当前位置和停车地点信息。
-
-- 应用通过 Android GPS 定位接口获取当前位置，不主动使用网络定位方式获取坐标。GPS 卫星定位本身不需要互联网连接，但实际效果会受到卫星信号、设备环境和系统定位状态影响。
-- 应用会优先尝试获取当前位置；主动定位未成功时，会尝试使用近期的 GPS 缓存位置。
-- 获取坐标后，应用会调用 Android Geocoder 接口，尝试将经纬度转换为区县、街道或附近地点名称。地址解析可能使用网络服务，因此即使 GPS 已经成功获取坐标，离线时也可能无法解析出具体地址。
-- 地址解析失败时，应用可能显示 GPS 经纬度，供用户确认或手动填写停车位置。
-- 用户确认并保存停车记录后，停车地点文字会保存在设备本地数据库中。如果保存的是经纬度文字，该文字也会作为停车地点信息保存。
-- 用户可以通过系统权限设置关闭定位权限，也可以始终手动填写停车位置。
-
-应用不以持续后台追踪用户位置为目的，也不运营开发者自建的地址解析服务器。。
-
-### 3. 通知信息
-
-停车辅助功能可能通过系统通知展示停车位置、楼层、车位等信息。
-
-通知是否显示在锁屏，以及锁屏时展示多少内容，由 Android 系统的通知和隐私设置决定。
-
-### 4. 数据备份与导出
-
-应用支持将本地数据导出为 JSON 文件，也支持通过文件导入恢复数据。
-
-此外，应用支持导入用户从「小熊油耗」网页版自行导出的 CSV 历史记录，用于个人数据迁移。应用会在本地对导入文件进行解析和处理，不代表与小熊油耗存在官方合作、授权或隶属关系。
-
-**请注意：JSON 备份文件为普通文件，不提供额外的文件加密保护。**
-
-备份文件可能包含车辆信息、加油记录、费用记录和停车信息等个人数据。请妥善保存，不要随意上传到公开网站或分享给他人。
-
-如果将文件保存到第三方网盘或其他云存储位置，其后续存储和处理方式由相应服务提供方决定。
-
-导入历史数据或恢复备份前，建议先导出当前数据，以免误操作造成已有记录丢失。
-
-### 5. 第三方服务与外部链接
-
-应用可能在部分功能中调用 Android 系统服务或打开外部网页：
-
-- **地址解析服务（Geocoder）**：应用将 GPS 坐标传递给 Android 系统 Geocoder 接口，尝试转换为文字地址。该接口可能使用网络服务，具体服务提供方、网络请求方式及数据处理方式取决于设备系统和相关服务配置。
-- **外部网页**：应用可能通过系统浏览器打开 GitHub、QQ 等外部页面。用户主动打开这些页面后，相关网站和服务可能按照自身的隐私政策处理访问数据。
-
-FuelTracker 不运营自建地址解析服务器，也不会主动将用户的加油记录、费用记录或 JSON 备份文件作为地址解析请求的内容提交给 Geocoder。
-
-需要说明的是，Geocoder 背后的具体服务提供方、服务器位置及其内部数据处理方式不由本应用控制，开发者也无法仅通过 Android 接口确认这些信息。
-
-第三方系统服务和外部网站的数据处理行为，应以其各自的说明或隐私政策为准。
-
-### 6. 数据删除
-
-用户可以通过 Android 系统应用管理功能清除应用数据，或卸载应用，以删除设备上的应用数据。
-
-执行清除或卸载操作前，请先确认是否需要保留已有记录，并及时导出备份。
-
-### 7. 隐私说明的适用范围
-
-本说明主要介绍 FuelTracker 应用自身的数据处理方式。
-
-Android 系统、设备厂商服务、用户主动使用的第三方应用及外部网站可能有各自独立的数据处理规则。
-
-## ⚠️ 使用须知
-
-- 应用中的油耗、费用和停车信息依赖用户输入，建议定期检查记录准确性。
-- 导入历史数据前，建议先导出当前数据作为备份。
-- 恢复备份可能影响当前已有数据，请确认文件来源和内容后再操作。
-- 不同车辆的实际油箱容量、燃油标号和油耗表现可能存在差异，请以车辆实际情况为准。
-- 本项目主要用于个人记录与学习交流，不保证所有统计结果与其他油耗软件完全一致。
-
-## 🚀 如何构建
+## 构建与运行
 
 ### 环境要求
 
-- Android Studio（支持项目使用的 Android Gradle Plugin）
-- JDK 17
-- Android SDK：compileSdk 37
-- 最低支持版本：Android 11（API 30）
+- Android Studio
+- JDK 25（Gradle Daemon 工具链）；项目 Java 源码兼容级别为 17
+- Android SDK：compileSdk 37.2，minSdk 33（Android 13）
 
-### 构建步骤
+### 在 Android Studio 中运行
 
-1. 使用 Android Studio 打开项目。
-2. 等待 Gradle 同步并完成依赖下载。
-3. 选择 `app` 运行配置。
-4. 点击 Run，安装到设备或模拟器。
+1. 使用 Android Studio 打开项目根目录。
+2. 等待 Gradle 同步完成。
+3. 选择 `app` 运行配置并运行到设备或模拟器。
 
-## 🙏 开源致谢
+也可以通过 Gradle Wrapper 编译：
 
-FuelTracker 使用了以下优秀的开源项目，感谢开发者和社区的贡献：
+```bash
+./gradlew :app:assembleDebug
+```
 
-- [Kotlin](https://github.com/JetBrains/kotlin)
-- [Jetpack Compose](https://developer.android.com/compose)
-- [AndroidX](https://developer.android.com/jetpack/androidx)
-- [Miuix](https://github.com/compose-miuix/miuix) · [项目文档](https://compose-miuix-ui.github.io/miuix/)
-- [Room](https://developer.android.com/training/data-storage/room)
-- [Kotlinx Serialization](https://github.com/Kotlin/kotlinx.serialization)
-- [Kyant Backdrop](https://github.com/Kyant0/Backdrop)
-- [Kyant Shapes](https://github.com/Kyant0/Shapes)
+Windows PowerShell：
 
-感谢所有开源项目的开发者和维护者。
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
 
-## 📌 项目维护状态
+## 数据、隐私与第三方资料
 
-FuelTracker 是一个以个人学习和实际使用为目的开发的开源项目。
+车辆信息、加油记录、费用、停车信息和应用设置主要保存在设备本地。应用不提供账号系统或开发者自建云同步服务。停车辅助使用定位时需要系统授权；地址文字解析由 Android `Geocoder` 提供，可能依赖设备或系统服务的网络能力。
 
-由于项目维护时间和精力有限，后续可能暂时停止更新，无法保证持续维护、及时修复问题或适配所有新版本 Android 系统。
+JSON 备份是未额外加密的普通文件，可能包含个人车辆和用车记录，请妥善保存。导入或恢复前建议先备份当前数据。
 
-项目源码仍然开放，欢迎学习、交流和基于许可协议进行合理使用。
+项目内置车型资料位于 `app/src/main/assets/car_brands.json`。资料可能存在遗漏或误差，车辆参数请以厂商资料和车辆说明书为准。本项目与资料来源网站没有官方合作或授权关系。
 
-如果后续有时间，可能会继续修复问题或完善功能，但不承诺固定的更新周期。
+小熊油耗 CSV 导入仅用于兼容用户自行导出的个人历史记录。本项目与小熊油耗及其运营方没有官方合作、授权或隶属关系，也不包含其程序代码、用户数据库或在线服务。导入者应确保拥有相关数据的合法使用权限。
 
-## 📄 开源协议
 
-本项目**源代码**采用 [Apache License 2.0](LICENSE) 开源。
+## 许可
 
-第三方依赖、车辆数据库及其他外部资料不属于本项目源代码许可范围，分别遵循其原有许可或相关使用规定。
+项目源代码采用 [Apache License 2.0](LICENSE)。第三方依赖及车辆数据库等外部资料不属于本项目源代码许可范围，并分别遵循其适用的许可或使用规定。
 
 Copyright 2026 furenkun123

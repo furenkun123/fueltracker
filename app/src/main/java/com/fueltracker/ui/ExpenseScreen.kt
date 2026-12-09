@@ -1,6 +1,10 @@
 package com.fueltracker.ui
 
-import android.widget.Toast
+import com.fueltracker.ui.miuix.MiuixAppIcons
+
+import com.fueltracker.util.AppSnackbar
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,23 +15,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,10 +48,12 @@ import com.fueltracker.ui.components.LazyColumnScrollbar
 import com.fueltracker.ui.components.SummaryCard
 import com.fueltracker.ui.components.scrollToHideFab
 import com.fueltracker.ui.miuix.MiuixCard
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
 import com.fueltracker.ui.miuix.dialogs.MiuixConfirmDialog
 import com.fueltracker.ui.miuix.dialogs.MiuixYearMonthSheet
 import com.fueltracker.ui.theme.adaptiveBackgroundTitleColor
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleStyle
 import com.fueltracker.util.ExpenseRange
 import com.fueltracker.util.buildMonthTrend
 import com.fueltracker.util.buildStructureData
@@ -67,9 +66,12 @@ import com.fueltracker.util.toDateTimeTextWithYear
 import com.fueltracker.util.toMoneyText
 import com.fueltracker.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
+import top.yukonga.miuix.kmp.material.GlassColorBlendMode
+import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val CATEGORY_FUEL = "加油"
@@ -104,9 +106,9 @@ fun ExpenseScreen(
     onEditExpense: (ExpenseRecord) -> Unit,
     onEditFuel: (FuelRecord) -> Unit
 ) {
-    val context = LocalContext.current
-    val expenses by viewModel.expenses.collectAsState()
-    val fuelRecords by viewModel.records.collectAsState()
+    val vehicle by viewModel.currentVehicle.collectAsStateWithLifecycle()
+    val expenses by viewModel.expenses.collectAsStateWithLifecycle()
+    val fuelRecords by viewModel.records.collectAsStateWithLifecycle()
 
     var deletingItem by remember { mutableStateOf<ExpenseListItem?>(null) }
 
@@ -176,7 +178,7 @@ fun ExpenseScreen(
     }
 
     val filteredItems: List<ExpenseListItem> = remember(expenses, fuelRecords, rangeBounds, selectedCategory) {
-        val (start, end) = rangeBounds
+        val [start, end] = rangeBounds
         val list = mutableListOf<ExpenseListItem>()
         val includeFuel = selectedCategory == null || selectedCategory == CATEGORY_FUEL
         val includeExpense = selectedCategory == null || selectedCategory != CATEGORY_FUEL
@@ -203,7 +205,7 @@ fun ExpenseScreen(
     val isEmpty = expenses.isEmpty() &&
             fuelRecords.none { it.isFuelTransaction() }
 
-    val currentVehicle by viewModel.currentVehicle.collectAsState()
+    val currentVehicle by viewModel.currentVehicle.collectAsStateWithLifecycle()
     val scrollKey = "expenses:${currentVehicle?.id ?: "none"}"
 
     val savedScroll = remember(viewModel, scrollKey) {
@@ -221,7 +223,7 @@ fun ExpenseScreen(
         androidx.compose.runtime.snapshotFlow {
             listState.firstVisibleItemIndex to
                     listState.firstVisibleItemScrollOffset
-        }.collect { (index, offset) ->
+        }.collect { [index, offset] ->
             viewModel.savePageScrollPosition(scrollKey, index, offset)
         }
     }
@@ -234,35 +236,28 @@ fun ExpenseScreen(
         }
     }
 
-    val isFloating = viewModel.isFloatingBottomBar
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    MiuixGlassPageScaffold(
+        title = "费用",
+        backdrop = LocalFuelGlassBackdrop.current,
+        includeNavigationBarInset = false
+    ) { scrollModifier ->
+      Box(modifier = Modifier.fillMaxSize()) {
         // 统一用 LazyColumn，空状态也放进去，确保标题在所有状态下都能显示并跟随滚动
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .scrollToHideFab(listState, viewModel),
+                .scrollToHideFab(listState, viewModel)
+                .then(scrollModifier),
             contentPadding = PaddingValues(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 24.dp,
-                bottom = if (isFloating) 120.dp else 80.dp
+                top = 0.dp,
+                bottom = 112.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 标题作为第一个 item，跟随列表滚动
-            item(key = "expenses_title") {
-                Text(
-                    text = "费用",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = adaptiveBackgroundTitleColor(
-                        MiuixTheme.colorScheme.onBackground
-                    ),
-                    style = adaptiveBackgroundTitleStyle(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 15.dp)
-                )
+            item(key = "page_title") {
+                MiuixPageHeader()
             }
 
             if (isEmpty) {
@@ -392,34 +387,39 @@ fun ExpenseScreen(
 
         // 👈 悬浮按钮
         AnimatedVisibility(
-            visible = viewModel.isFabVisible,
+            visible = vehicle != null && viewModel.isFabVisible,
             enter = fadeIn() + scaleIn(initialScale = 0.8f),
             exit = fadeOut() + scaleOut(targetScale = 0.8f),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
                     end = 28.dp,
-                    bottom = if (isFloating) 104.dp else 84.dp
+                    bottom = 112.dp
                 )
         ) {
-            FloatingActionButton(
+            GlassFloatingActionButton(
                 onClick = onAddExpense,
-                containerColor = Color(0xFFFF9500),
-                shape = CircleShape,
-                shadowElevation = 0.dp
+                backdrop = LocalFuelGlassBackdrop.current,
+                fill = Color(0xFFFF9500),
+                material = GlassFloatingActionButtonDefaults.material().copy(
+                    third = GlassColorLayer(
+                        Color(0xFFFF9500).copy(alpha = 0.92f),
+                        GlassColorBlendMode.SrcOver
+                    )
+                )
             ) {
-                Icon(Icons.Default.Receipt, "记费用", tint = Color.White)
+                Icon(MiuixAppIcons.Financial, "记费用", tint = Color.White)
             }
         }
     }
 
-    if (showYearMonthPicker) {
-        MiuixYearMonthSheet(
+    MiuixYearMonthSheet(
             customYear,
             customMonth,
             availableYears,
-            { showYearMonthPicker = false }
-        ) { y, m ->
+            show = showYearMonthPicker,
+            onDismiss = { showYearMonthPicker = false },
+            onConfirm = { y, m ->
             viewModel.updateExpensesRange(
                 ExpenseRange.CUSTOM_MONTH,
                 y,
@@ -428,34 +428,35 @@ fun ExpenseScreen(
 
             resetExpenseList()
             showYearMonthPicker = false
-        }
-    }
+            }
+        )
 
-    deletingItem?.let { item ->
-        val isFuel = item is ExpenseListItem.Fuel
-        val title = if (isFuel) "删除加油记录" else "删除费用记录"
-        val message = if (isFuel) {
-            "确定删除这条 ${item.amount.toMoneyText()} 的加油记录吗？\n\n删除后相关油耗计算会重新推导。"
-        } else {
-            "确定删除这条 ${item.title} ${item.amount.toMoneyText()} 的记录吗？"
-        }
+    val item = deletingItem
+    val isFuel = item is ExpenseListItem.Fuel
+    val title = if (isFuel) "删除加油记录" else "删除费用记录"
+    val message = when (item) {
+        is ExpenseListItem.Fuel -> "确定删除这条 ${item.amount.toMoneyText()} 的加油记录吗？\n\n删除后相关油耗计算会重新推导。"
+        is ExpenseListItem.Expense -> "确定删除这条 ${item.title} ${item.amount.toMoneyText()} 的记录吗？"
+        null -> ""
+    }
 
         MiuixConfirmDialog(
             title = title,
             message = message,
+            show = item != null,
             confirmText = "删除",
             onConfirm = {
                 val callback: (Result<*>) -> Unit = { result ->
                     if (result.isSuccess) {
                         deletingItem = null
                     } else {
-                        Toast.makeText(context, "删除失败：${result.exceptionOrNull()?.message}", Toast.LENGTH_SHORT).show()
+                        AppSnackbar.show(message = "删除失败：${result.exceptionOrNull()?.message}", duration = SnackbarDuration.Short)
                     }
                 }
-                if (item is ExpenseListItem.Fuel) {
-                    viewModel.deleteRecord(item.record, callback)
-                } else {
-                    viewModel.deleteExpense((item as ExpenseListItem.Expense).record, callback)
+                when (item) {
+                    is ExpenseListItem.Fuel -> viewModel.deleteRecord(item.record, callback)
+                    is ExpenseListItem.Expense -> viewModel.deleteExpense(item.record, callback)
+                    null -> Unit
                 }
             },
             onDismiss = { deletingItem = null }

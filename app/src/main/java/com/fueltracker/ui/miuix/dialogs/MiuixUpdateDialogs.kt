@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -22,14 +22,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.fueltracker.util.UpdateLogManager
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.ui.unit.DpSize
 
 
 // ============================================================
@@ -38,49 +37,45 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun MiuixUpdateLogDialog(
     entries: List<UpdateLogManager.UpdateLogEntry>,
+    show: Boolean = true,
+    onDismissFinished: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    Dialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        onDismissFinished = onDismissFinished,
+        show = show,
+        backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
+        title = "更新内容",
+        containerColor = MiuixTheme.colorScheme.surface,
+        maxWidth = 420.dp,
+        outsideMargin = DpSize(16.dp, 48.dp),
+        insideMargin = DpSize(24.dp, 20.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MiuixTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 48.dp)
-        ) {
-            Column(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp)
+                    .weight(1f, fill = false)
+                    .heightIn(max = 460.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(entries, key = { it.versionCode }) { entry ->
+                    UpdateLogEntryItem(entry)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassDialogButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                cornerRadius = 24.dp,
+                role = GlassDialogButtonRole.Primary
             ) {
                 Text(
-                    text = "更新内容",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(16.dp))
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(entries, key = { it.versionCode }) { entry ->
-                        UpdateLogEntryItem(entry)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                TextButton(
                     text = "我知道了",
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    cornerRadius = 24.dp,
-                    colors = ButtonDefaults.textButtonColors(
-                        color = MiuixTheme.colorScheme.primary,
-                        textColor = MiuixTheme.colorScheme.onPrimary
-                    )
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onPrimary
                 )
             }
         }
@@ -91,9 +86,9 @@ fun MiuixUpdateLogDialog(
 // 设置页里的历史更新弹窗
 // ============================================================
 @Composable
-fun MiuixUpdateHistoryDialog(onDismiss: () -> Unit) {
+fun MiuixUpdateHistoryDialog(show: Boolean = true, onDismiss: () -> Unit) {
     val allLogs = remember { UpdateLogManager.getAllUpdateLogs() }
-    MiuixScrollableSettingsDialog(title = "更新历史", buttonText = "关闭", onDismiss = onDismiss, spacedContent = true) {
+    MiuixScrollableSettingsDialog(title = "更新历史", buttonText = "关闭", show = show, onDismiss = onDismiss, spacedContent = true) {
         allLogs.forEach { entry ->
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                 UpdateLogEntryItem(entry)

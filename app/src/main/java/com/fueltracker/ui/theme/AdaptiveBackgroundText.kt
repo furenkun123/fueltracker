@@ -61,6 +61,7 @@ fun rememberAdaptiveTitleColor(backgroundBitmap: ImageBitmap?): Color? {
         }
     }
 }
+
 @Composable
 fun rememberAdaptiveStatusBarIcons(
     backgroundBitmap: ImageBitmap?

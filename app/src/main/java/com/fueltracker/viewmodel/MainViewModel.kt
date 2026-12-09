@@ -21,6 +21,7 @@ import com.fueltracker.data.ExpenseRecord
 import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.theme.VehicleCoverPreferences
+import com.fueltracker.ui.theme.BottomBarPreferences
 import com.fueltracker.util.BackupManager
 import com.fueltracker.util.ExpenseRange
 import kotlinx.coroutines.CancellationException
@@ -211,20 +212,17 @@ class MainViewModel(
     var isBackupOperationRunning by mutableStateOf(false); private set
     var isBottomBarVisible by mutableStateOf(true); private set
 
-    // 控制底栏样式的状态（默认 true 悬浮）
-    var isFloatingBottomBar by mutableStateOf(true)
+    // 控制底栏样式的持久化状态（默认悬浮）
+    var isFloatingBottomBar by mutableStateOf(BottomBarPreferences.isFloating)
         private set
 
     fun toggleFloatingBottomBar() {
-        isFloatingBottomBar = !isFloatingBottomBar
-    }
-
-    //液态玻璃效果
-    var isGlassEffectEnabled by mutableStateOf(true) // 默认开启
-        private set
-
-    fun toggleGlassEffect() {
-        isGlassEffectEnabled = !isGlassEffectEnabled
+        val newValue = !isFloatingBottomBar
+        BottomBarPreferences.setFloating(
+            getApplication(),
+            newValue
+        )
+        isFloatingBottomBar = newValue
     }
 
     fun navigateTo(screen: AppScreen) {
@@ -522,7 +520,7 @@ class MainViewModel(
             val result = try {
                 require(vehicle.brand.isNotBlank() && vehicle.model.isNotBlank()) { "车辆品牌和车型不能为空" }
                 require(vehicle.fuelType.isNotBlank()) { "能源类型不能为空" }
-                require(currentOdometer.isFinite() && currentOdometer >= 0.0) { "当前里程必须是有效的非负数" }
+                require(currentOdometer.isFinite() && currentOdometer > 0.0) { "新车当前里程必须大于 0" }
 
                 require(vehicle.fuelType != "纯电动") { "当前版本不支持纯电动车辆" }
                 require(vehicle.fuelGrade.isNotBlank()) { "燃油标号不能为空" }
@@ -760,7 +758,7 @@ class MainViewModel(
         viewModelScope.launch {
             val oldOverride = _currentVehicleOverride.value
             try {
-                val (wasCurrent, next) = database.withTransaction {
+                val [wasCurrent, next] = database.withTransaction {
                     val actual = vehicleDao.getVehicleById(vehicle.id) ?: return@withTransaction Pair(false, null)
                     val isCur = actual.isCurrent || currentVehicle.value?.id == actual.id || oldOverride?.id == actual.id
                     val nextV = if (isCur) vehicleDao.getAnotherVehicle(actual.id) else null

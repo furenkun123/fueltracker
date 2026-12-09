@@ -1,6 +1,5 @@
 package com.fueltracker.ui
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,29 +13,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -50,28 +48,33 @@ import com.fueltracker.data.CarDatabase
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.components.WheelList
 import com.fueltracker.ui.components.WheelStyle
-import com.fueltracker.ui.miuix.MiuixBackButton
+import com.fueltracker.ui.miuix.MiuixAppIcons
 import com.fueltracker.ui.miuix.MiuixButton
 import com.fueltracker.ui.miuix.MiuixClickableItem
 import com.fueltracker.ui.miuix.MiuixFieldLabel
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
 import com.fueltracker.ui.miuix.MiuixGroupCard
 import com.fueltracker.ui.miuix.MiuixInputItem
+import com.fueltracker.ui.miuix.MiuixPageHeader
 import com.fueltracker.ui.miuix.MiuixSectionHeader
+import com.fueltracker.ui.miuix.MiuixSwitch
 import com.fueltracker.ui.miuix.MiuixTextButton
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
+import com.fueltracker.ui.miuix.dialogs.LocalFuelOverlayBackdrop
 import com.fueltracker.ui.miuix.dialogs.MiuixBottomSheetWrapper
+import com.fueltracker.ui.miuix.rememberSyncedTextFieldState
+import com.fueltracker.util.AppSnackbar
 import com.fueltracker.viewmodel.MainViewModel
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
 import java.util.Calendar
 import java.util.Locale
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.fueltracker.ui.miuix.MiuixSwitch
 import kotlin.math.abs
 
 // 预设选择列表
@@ -112,7 +115,7 @@ fun VehicleScreen(
 
     LaunchedEffect(Unit) {
         carDatabase.ensureCatalogLoaded()
-        allBrands = carDatabase.brandsByLetter().flatMap { (l, brands) -> brands.map { CarBrand(it, l) } }
+        allBrands = carDatabase.brandsByLetter().flatMap { [l, brands] -> brands.map { CarBrand(it, l) } }
     }
     // 基础信息：旋转屏幕后保留表单内容
     var brand by rememberSaveable(vehicle?.id) {
@@ -193,6 +196,7 @@ fun VehicleScreen(
     var showFuelTypePickerSheet by remember { mutableStateOf(false) }
     var showFuelGradePickerSheet by remember { mutableStateOf(false) }
     var seriesMenuExpanded by remember { mutableStateOf(false) }
+    var seriesAnchorBounds by remember { mutableStateOf(Rect.Zero) }
 
     val selectedBrand = remember(brand, allBrands) { allBrands.find { it.brand == brand } }
     val currentFuelGradeOptions = remember(fuelType) { if (fuelType == "柴油") DieselGradeOptions else GasolineGradeOptions }
@@ -247,7 +251,7 @@ fun VehicleScreen(
     val isSupportedFuelType = fuelType in FuelTypeOptions
     val isCapacityValid = parsedCapacity != null && parsedCapacity.isFinite() && parsedCapacity > 0.0
     val isOdometerValid = isEditMode ||
-            (parsedOdometer != null && parsedOdometer.isFinite() && parsedOdometer >= 0.0)
+            (parsedOdometer != null && parsedOdometer.isFinite() && parsedOdometer > 0.0)
 
     val isFuelValid = isEditMode || (
             parsedFuel != null &&
@@ -299,29 +303,26 @@ fun VehicleScreen(
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background)
-            .statusBarsPadding()
-            .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
+    MiuixGlassPageScaffold(
+        title = if (isEditMode) "编辑车辆信息" else "添加新车辆",
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.background)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .then(scrollModifier)
+                .padding(horizontal = 16.dp)
         ) {
-            MiuixBackButton(onClick = onBack)
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = if (isEditMode) "编辑车辆信息" else "添加新车辆",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.onBackground
-            )
-        }
+        // 车辆表单使用主题背景色，不显示自定义壁纸，标题也使用主题前景色。
+        MiuixPageHeader(
+            titleColor = MiuixTheme.colorScheme.onBackground,
+            horizontalPadding = 0.dp
+        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         MiuixSectionHeader(title = "车辆详细信息")
 
@@ -333,7 +334,11 @@ fun VehicleScreen(
             }
 
             // 车系（带下拉菜单）
-            Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { seriesAnchorBounds = it.boundsInWindow() }
+            ) {
                 MiuixClickableItem(
                     label = "车系",
                     value = series,
@@ -346,7 +351,7 @@ fun VehicleScreen(
                     trailingContent = if (!selectedBrand?.series.isNullOrEmpty()) {
                         {
                             Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
+                                imageVector = MiuixAppIcons.ExpandMore1,
                                 contentDescription = "选择预置车系",
                                 tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                                 modifier = Modifier
@@ -360,10 +365,10 @@ fun VehicleScreen(
                     } else null
                 )
 
-                WindowListPopup(
-                    show = seriesMenuExpanded,
-                    alignment = PopupPositionProvider.Align.End,
-                    enableWindowDim = false,
+                GlassDropdownPopup(
+                    show = seriesMenuExpanded && seriesAnchorBounds != Rect.Zero,
+                    anchorBounds = seriesAnchorBounds,
+                    backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
                     onDismissRequest = { seriesMenuExpanded = false }
                 ) {
                     ListPopupColumn {
@@ -439,8 +444,8 @@ fun VehicleScreen(
                     placeholder = "必填",
                     keyboardType = KeyboardType.Decimal
                 )
-                if (initialOdometer.isNotBlank() && (parsedOdometer == null || parsedOdometer < 0.0)) {
-                    Text("当前里程必须是有效的非负数", fontSize = 13.sp, color = MiuixTheme.colorScheme.error, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
+                if (initialOdometer.isNotBlank() && (parsedOdometer == null || parsedOdometer <= 0.0)) {
+                    Text("当前里程必须大于 0", fontSize = 13.sp, color = MiuixTheme.colorScheme.error, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
                 }
 
                 HorizontalDivider(
@@ -725,7 +730,7 @@ fun VehicleScreen(
                     if (result.isSuccess) {
                         onSaved()
                     } else {
-                        Toast.makeText(context, "保存失败：${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                        AppSnackbar.show(message = "保存失败：${result.exceptionOrNull()?.message}", duration = SnackbarDuration.Long)
                     }
                 }
 
@@ -770,27 +775,25 @@ fun VehicleScreen(
     }
 
     // 弹窗
-    if (showFuelTypePickerSheet) {
-        MiuixSingleWheelPickerSheet(
+    MiuixSingleWheelPickerSheet(
             title = "选择能源类型",
+            show = showFuelTypePickerSheet,
             options = FuelTypeOptions,
             currentValue = fuelType,
             onDismiss = { showFuelTypePickerSheet = false },
             onConfirm = { fuelType = it; showFuelTypePickerSheet = false }
         )
-    }
-    if (showFuelGradePickerSheet) {
-        MiuixSingleWheelPickerSheet(
+    MiuixSingleWheelPickerSheet(
             title = "选择燃油标号",
+            show = showFuelGradePickerSheet,
             options = currentFuelGradeOptions,
             currentValue = fuelGrade,
             onDismiss = { showFuelGradePickerSheet = false },
             onConfirm = { fuelGrade = it; showFuelGradePickerSheet = false }
         )
-    }
-    if (showDatePickerSheet) {
-        MiuixDateWheelPickerBottomSheet(
+    MiuixDateWheelPickerBottomSheet(
             initialMillis = deliveryDateMillis,
+            show = showDatePickerSheet,
             onDismiss = { showDatePickerSheet = false },
             onClear = { deliveryDateMillis = null; showDatePickerSheet = false },
             onConfirm = { deliveryDateMillis = it; showDatePickerSheet = false }
@@ -803,11 +806,15 @@ private fun MiuixSingleWheelPickerSheet(
     title: String,
     options: List<String>,
     currentValue: String,
+    show: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
     var selectedValue by remember { mutableStateOf(currentValue.ifBlank { options.firstOrNull() ?: "" }) }
-    MiuixBottomSheetWrapper(title = title, onDismiss = onDismiss, onConfirm = { onConfirm(selectedValue) }) {
+    LaunchedEffect(show, currentValue) {
+        if (show) selectedValue = currentValue.ifBlank { options.firstOrNull() ?: "" }
+    }
+    MiuixBottomSheetWrapper(title = title, show = show, onDismiss = onDismiss, onConfirm = { onConfirm(selectedValue) }) {
         WheelList(selectedValue = selectedValue, items = options, modifier = Modifier.fillMaxWidth(), visibleCount = 5, style = WheelStyle.WithBackground, onChange = { selectedValue = it })
     }
 }
@@ -815,6 +822,7 @@ private fun MiuixSingleWheelPickerSheet(
 @Composable
 private fun MiuixDateWheelPickerBottomSheet(
     initialMillis: Long?,
+    show: Boolean,
     onDismiss: () -> Unit,
     onClear: () -> Unit,
     onConfirm: (Long) -> Unit
@@ -823,11 +831,18 @@ private fun MiuixDateWheelPickerBottomSheet(
     var year by remember { mutableIntStateOf(calendar.get(Calendar.YEAR)) }
     var month by remember { mutableIntStateOf(calendar.get(Calendar.MONTH) + 1) }
     var day by remember { mutableIntStateOf(calendar.get(Calendar.DAY_OF_MONTH)) }
+    LaunchedEffect(show, initialMillis) {
+        if (show) {
+            year = calendar.get(Calendar.YEAR)
+            month = calendar.get(Calendar.MONTH) + 1
+            day = calendar.get(Calendar.DAY_OF_MONTH)
+        }
+    }
     val maxDays = remember(year, month) { Calendar.getInstance().apply { clear(); set(year, month - 1, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH) }
 
     LaunchedEffect(maxDays) { if (day > maxDays) day = maxDays }
 
-    MiuixBottomSheetWrapper(title = "选择提车日期", onDismiss = onDismiss, onConfirm = {
+    MiuixBottomSheetWrapper(title = "选择提车日期", show = show, onDismiss = onDismiss, onConfirm = {
         val result = Calendar.getInstance().apply { clear(); set(year, month - 1, day) }
         onConfirm(result.timeInMillis)
     }) {
@@ -851,6 +866,7 @@ private fun MiuixFuelInputListItem(
     onUnitToggle: () -> Unit,
     placeholder: String
 ) {
+    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
     // 根据输入内容动态调整宽度，让单位始终紧跟数字
     val inputWidth = (
             (value.length.coerceAtLeast(2) * 9) + 20
@@ -870,8 +886,8 @@ private fun MiuixFuelInputListItem(
         Spacer(modifier = Modifier.width(12.dp))
         // 纯数字输入框
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = textFieldState,
+            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
             textStyle = TextStyle(
                 fontSize = 15.sp,
                 color = MiuixTheme.colorScheme.onSurface,
@@ -883,13 +899,12 @@ private fun MiuixFuelInputListItem(
             modifier = Modifier
                 .width(inputWidth)
                 .height(56.dp),
-            singleLine = true,
-            decorationBox = { innerTextField ->
+            decorator = androidx.compose.foundation.text.input.TextFieldDecorator { innerTextField ->
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (value.isEmpty()) {
+                    if (textFieldState.text.isEmpty()) {
                         Text(
                             text = placeholder,
                             fontSize = 15.sp,
@@ -920,7 +935,7 @@ private fun MiuixFuelInputListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Rounded.SwapHoriz,
+                imageVector = MiuixAppIcons.SwapSmallWindows,
                 contentDescription = "切换油量单位",
                 modifier = Modifier.size(16.dp),
                 tint = MiuixTheme.colorScheme.onSurfaceSecondary

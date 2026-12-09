@@ -15,17 +15,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fueltracker.ui.theme.BackgroundPreferences
+import com.fueltracker.ui.theme.BottomBarPreferences
 import com.fueltracker.ui.theme.FuelTrackerTheme
 import com.fueltracker.ui.theme.ThemePreferences
 import com.fueltracker.util.OutlierSensitivityPreferences
+import com.fueltracker.util.ParkingFeaturePreferences
 import com.fueltracker.viewmodel.MainViewModel
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -42,11 +44,14 @@ class MainActivity : ComponentActivity() {
 
         ThemePreferences.init(applicationContext)
         BackgroundPreferences.init(applicationContext)
+        BottomBarPreferences.init(applicationContext)
         VehicleCoverPreferences.init(applicationContext)
         OutlierSensitivityPreferences.init(applicationContext)
+        ParkingFeaturePreferences.init(applicationContext)
 
         // 启用 Edge-to-Edge
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.isNavigationBarContrastEnforced = false
 
         // Android 14 及以下：显式设置状态栏透明
         if (Build.VERSION.SDK_INT < 35) {
@@ -71,7 +76,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val application = application as FuelTrackerApplication
-                val initState by application.initState.collectAsState()
+                val initState by application.initState.collectAsStateWithLifecycle()
 
                 when (val state = initState) {
                     is FuelTrackerApplication.InitState.Loading -> {

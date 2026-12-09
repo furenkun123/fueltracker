@@ -1,14 +1,16 @@
 package com.fueltracker.ui
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,25 +21,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
@@ -49,8 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,16 +57,21 @@ import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.components.ConsumptionTrendCard
 import com.fueltracker.ui.components.ConsumptionTrendPoint
 import com.fueltracker.ui.components.MiuixVehicleCard
+import com.fueltracker.ui.components.VehicleCoverEditorSheet
 import com.fueltracker.ui.components.scrollToHideFab
+import com.fueltracker.ui.miuix.MiuixAppIcons
 import com.fueltracker.ui.miuix.MiuixButton
 import com.fueltracker.ui.miuix.MiuixCard
 import com.fueltracker.ui.miuix.MiuixFilterChip
+import com.fueltracker.ui.miuix.MiuixPageHeader
 import com.fueltracker.ui.miuix.MiuixTextButton
 import com.fueltracker.ui.miuix.MiuixTopBarIconButton
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
 import com.fueltracker.ui.miuix.dialogs.MiuixConfirmDialog
 import com.fueltracker.ui.miuix.dialogs.MiuixYearMonthSheet
+import com.fueltracker.ui.theme.VehicleCoverPreferences
 import com.fueltracker.ui.theme.adaptiveBackgroundTitleColor
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleStyle
+import com.fueltracker.util.AppSnackbar
 import com.fueltracker.util.ExpenseRange
 import com.fueltracker.util.FuelCalculator
 import com.fueltracker.util.OutlierSensitivityPreferences
@@ -81,20 +83,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Calendar
 import kotlin.time.Duration.Companion.seconds
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-import com.fueltracker.ui.components.VehicleCoverEditorSheet
-import com.fueltracker.ui.theme.VehicleCoverPreferences
-import android.net.Uri
 
 
 @Composable
@@ -103,13 +100,13 @@ fun HomeScreen(
     vehicle: Vehicle?,
     records: List<FuelRecord>,
     activeParking: ExpenseRecord? = null,
+    parkingEnabled: Boolean = false,
     onAddVehicle: () -> Unit,
     onAddFuel: () -> Unit,
     onAddParking: () -> Unit,
     onEditParking: (ExpenseRecord) -> Unit,
     onClearParking: () -> Unit,
     onIgnoreParking: () -> Unit,
-    onCollapseProgressChange: (Float) -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val dateBoundaryKey = rememberDateBoundaryKey()
@@ -137,8 +134,12 @@ fun HomeScreen(
     var fabExpanded by remember { mutableStateOf(false) }
 
 // 菜单展开时，返回键优先收起菜单
-    BackHandler(enabled = fabExpanded) {
+    BackHandler(enabled = fabExpanded && parkingEnabled) {
         fabExpanded = false
+    }
+
+    LaunchedEffect(parkingEnabled) {
+        if (!parkingEnabled) fabExpanded = false
     }
 
 // FAB 因滚动隐藏时，自动收起菜单
@@ -268,56 +269,23 @@ fun HomeScreen(
             initialFirstVisibleItemScrollOffset = savedScroll.second
         )
     }
-
     LaunchedEffect(listState, scrollKey) {
         androidx.compose.runtime.snapshotFlow {
             listState.firstVisibleItemIndex to
                     listState.firstVisibleItemScrollOffset
-        }.collect { (index, offset) ->
+        }.collect { [index, offset] ->
             viewModel.savePageScrollPosition(scrollKey, index, offset)
         }
     }
 
-    val density = LocalDensity.current
-
-    val targetCollapseProgress by remember(listState) {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) {
-                1f
-            } else {
-                val threshold = with(density) { 60.dp.toPx() }
-                (
-                        listState.firstVisibleItemScrollOffset.toFloat() /
-                                threshold
-                        ).coerceIn(0f, 1f)
-            }
-        }
-    }
-
-
-
-
-    // 平滑过渡，避免标题尺寸突然变化
-    val collapseProgress by animateFloatAsState(
-        targetValue = targetCollapseProgress,
-        animationSpec = tween(durationMillis = 180),
-        label = "topBarCollapse"
-    )
-    val isFloating = viewModel.isFloatingBottomBar
-
-    LaunchedEffect(collapseProgress) {
-        onCollapseProgressChange(collapseProgress)
-    }
-
-    // 外层 Box：用于放置独立悬浮的 FAB
-    Box(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        val bottomBarPadding = if (isFloating) {
-            112.dp
-        } else {
-            80.dp
-        }
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0)
+    ) { innerPadding ->
+      // Scaffold owns the title bar and its popup host; the page list owns vertical scrolling.
+      Box(
+        modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+      ) {
         // 1. 列表铺满整个屏幕
         LazyColumn(
             state = listState,
@@ -326,47 +294,25 @@ fun HomeScreen(
                 .scrollToHideFab(listState, viewModel),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(
-                top = WindowInsets.statusBars
-                    .asPaddingValues()
-                    .calculateTopPadding() + 24.dp,
-                bottom = bottomBarPadding
+                top = 8.dp,
+                bottom = 112.dp
             )
         ) {
-            item(key = "home_title") {
-                val titleColor = adaptiveBackgroundTitleColor(
-                    MiuixTheme.colorScheme.onBackground
+            item(key = "page_title") {
+                MiuixPageHeader(
+                    title = "随记油耗",
+                    titleColor = adaptiveBackgroundTitleColor(MiuixTheme.colorScheme.onBackground),
+                    actions = {
+                        MiuixTopBarIconButton(
+                            icon = MiuixAppIcons.Settings,
+                            contentDescription = "设置",
+                            onClick = onOpenSettings,
+                            containerSize = 42.dp,
+                            iconSize = 21.dp,
+                            backdrop = LocalFuelGlassBackdrop.current
+                        )
+                    }
                 )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "随记油耗",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = titleColor,
-                        style = adaptiveBackgroundTitleStyle(),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    MiuixTopBarIconButton(
-                        icon = Icons.Default.Settings,
-                        contentDescription = "设置",
-                        onClick = onOpenSettings,
-                        containerSize = 42.dp,
-                        iconSize = 21.dp,
-                        iconTint = titleColor,
-                        containerColor = if (titleColor.luminance() > 0.5f) {
-                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f)
-                        } else {
-                            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f)
-                        }
-                    )
-                }
             }
 
             if (vehicle == null) {
@@ -383,7 +329,7 @@ fun HomeScreen(
                     )
                 }
 
-                if (activeParking != null) {
+                if (parkingEnabled && activeParking != null) {
                     item(key = "active_parking_${activeParking.id}") {
                         ActiveParkingCard(
                                 parking = activeParking,
@@ -433,7 +379,7 @@ fun HomeScreen(
             }
         }
         // 菜单展开时，点击其他空白区域即可收起
-        if (fabExpanded) {
+        if (fabExpanded && parkingEnabled) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -458,7 +404,7 @@ fun HomeScreen(
                     .align(Alignment.BottomEnd)
                     .padding(
                         end = 28.dp,
-                        bottom = if (isFloating) 104.dp else 84.dp
+                        bottom = 112.dp
                     )
             ) {
                 Column(
@@ -466,7 +412,7 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.End
                 ) {
                     AnimatedVisibility(
-                        visible = fabExpanded,
+                        visible = fabExpanded && parkingEnabled,
                         enter = fadeIn() + scaleIn(initialScale = 0.8f),
                         exit = fadeOut() + scaleOut(targetScale = 0.8f)
                     ) {
@@ -474,38 +420,60 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.End
                         ) {
-                            FabActionItem("🅿", "停车") {
-                                fabExpanded = false
-                                onAddParking()
+                            if (parkingEnabled) {
+                                FabActionItem(
+                                    icon = "🅿",
+                                    label = "停车",
+                                    containerColor = MiuixTheme.colorScheme.surfaceVariant,
+                                    contentColor = MiuixTheme.colorScheme.onSurface
+                                ) {
+                                    fabExpanded = false
+                                    onAddParking()
+                                }
                             }
 
-                            FabActionItem("⛽", "加油") {
+                            FabActionItem(
+                                icon = "⛽",
+                                label = "加油",
+                                containerColor = MiuixTheme.colorScheme.primaryContainer,
+                                contentColor = MiuixTheme.colorScheme.onPrimaryContainer
+                            ) {
                                 fabExpanded = false
                                 onAddFuel()
                             }
                         }
                     }
 
-                    FloatingActionButton(
-                        onClick = { fabExpanded = !fabExpanded },
-                        containerColor = MiuixTheme.colorScheme.primary,
-                        shape = CircleShape,
-                        shadowElevation = 0.dp
-                    ) {
-                        Icon(
-                            if (fabExpanded) Icons.Default.Close else Icons.Default.Add,
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onPrimary
-                        )
+                    if (parkingEnabled) {
+                        GlassFloatingActionButton(
+                            onClick = { fabExpanded = !fabExpanded },
+                            backdrop = LocalFuelGlassBackdrop.current
+                        ) {
+                            Icon(
+                                if (fabExpanded) MiuixAppIcons.Close1 else MiuixAppIcons.Add,
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onPrimary
+                            )
+                        }
+                    } else {
+                        GlassIconButton(
+                            onClick = onAddFuel,
+                            modifier = Modifier.clip(CircleShape),
+                            size = 56.dp,
+                            fill = MiuixTheme.colorScheme.surface.copy(alpha = 0.78f),
+                            backdrop = LocalFuelGlassBackdrop.current
+                        ) {
+                            Text("⛽", fontSize = 25.sp)
+                        }
                     }
                 }
             }
         }
     }
 
-    if (showYearMonthPicker) {
-        MiuixYearMonthSheet(
+    MiuixYearMonthSheet(
             initialYear = customYear, initialMonth = customMonth, availableYears = availableYears,
+            show = showYearMonthPicker,
             onDismiss = { showYearMonthPicker = false },
             onConfirm = { y, m ->
                 viewModel.updateHomeStatsRange(
@@ -523,12 +491,12 @@ fun HomeScreen(
                 showYearMonthPicker = false
             }
         )
-    }
-    if (showVehicleCoverEditor && vehicle != null) {
+    vehicle?.let { coverVehicle ->
         VehicleCoverEditorSheet(
-            vehicle = vehicle,
-            coverUri = VehicleCoverPreferences.getCoverUri(vehicle.id),
-            showInfoOnCover = VehicleCoverPreferences.shouldShowInfo(vehicle.id),
+            vehicle = coverVehicle,
+            show = showVehicleCoverEditor,
+            coverUri = VehicleCoverPreferences.getCoverUri(coverVehicle.id),
+            showInfoOnCover = VehicleCoverPreferences.shouldShowInfo(coverVehicle.id),
 
             pendingCoverUri = pendingCoverUri,
 
@@ -540,31 +508,23 @@ fun HomeScreen(
                 try {
                     VehicleCoverPreferences.setCover(
                         context,
-                        vehicle.id,
+                        coverVehicle.id,
                         uri
                     )
 
                     VehicleCoverPreferences.setCropTransform(
                         context,
-                        vehicle.id,
+                        coverVehicle.id,
                         transform
                     )
 
                     pendingCoverUri = null
 
-                    Toast.makeText(
-                        context,
-                        "车辆封面已更新",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    AppSnackbar.show(message = "车辆封面已更新", duration = SnackbarDuration.Short)
 
                     true
                 } catch (e: Exception) {
-                    Toast.makeText(
-                        context,
-                        "保存封面失败：${e.localizedMessage ?: "无法读取图片"}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    AppSnackbar.show(message = "保存封面失败：${e.localizedMessage ?: "无法读取图片"}", duration = SnackbarDuration.Long)
 
                     false
                 }
@@ -579,14 +539,14 @@ fun HomeScreen(
             onClearImage = {
                 VehicleCoverPreferences.clearCover(
                     context,
-                    vehicle.id
+                    coverVehicle.id
                 )
             },
 
             onShowInfoChange = { show ->
                 VehicleCoverPreferences.setShowInfo(
                     context,
-                    vehicle.id,
+                    coverVehicle.id,
                     show
                 )
             },
@@ -595,6 +555,7 @@ fun HomeScreen(
                 showVehicleCoverEditor = false
             }
         )
+    }
     }
 }
 
@@ -787,16 +748,26 @@ private fun ConsumptionCard(
 }
 
 @Composable
-private fun FabActionItem(icon: String, label: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick),
-        color = MiuixTheme.colorScheme.surfaceVariant, shadowElevation = 6.dp, shape = RoundedCornerShape(24.dp)
+private fun FabActionItem(
+    icon: String,
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(containerColor)
+            .border(1.dp, MiuixTheme.colorScheme.outline.copy(alpha = 0.7f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(modifier = Modifier.padding(start = 12.dp, end = 18.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, fontSize = 18.sp)
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        }
+        Text(icon, fontSize = 18.sp)
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = contentColor)
     }
 }
 
@@ -854,10 +825,10 @@ private fun ActiveParkingCard(parking: ExpenseRecord, onClick: () -> Unit, onCle
         }
     }
 
-    if (showClearConfirm) {
-        MiuixConfirmDialog(
+    MiuixConfirmDialog(
             title = "已取车",
             message = "确定已取车？卡片会从首页移除。",
+            show = showClearConfirm,
             confirmText = "确定",
             onConfirm = {
                 showClearConfirm = false
@@ -865,7 +836,6 @@ private fun ActiveParkingCard(parking: ExpenseRecord, onClick: () -> Unit, onCle
             },
             onDismiss = { showClearConfirm = false }
         )
-    }
 }
 
 private fun formatDuration(fromMillis: Long, nowMillis: Long = System.currentTimeMillis()): String {

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -17,44 +16,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.CallToAction
-import androidx.compose.material.icons.filled.CarRental
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -77,7 +45,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.fueltracker.BuildConfig
 import com.fueltracker.data.Vehicle
-import com.fueltracker.ui.miuix.MiuixBackButton
+import com.fueltracker.ui.miuix.MiuixAppIcons
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
+import com.fueltracker.ui.miuix.dialogs.LocalFuelOverlayBackdrop
 import com.fueltracker.ui.miuix.dialogs.MiuixConfirmDialog
 import com.fueltracker.ui.miuix.dialogs.MiuixInstructionsDialog
 import com.fueltracker.ui.miuix.dialogs.MiuixPrivacyDialog
@@ -85,19 +57,20 @@ import com.fueltracker.ui.miuix.dialogs.MiuixUpdateHistoryDialog
 import com.fueltracker.ui.theme.BackgroundPreferences
 import com.fueltracker.ui.theme.ThemeMode
 import com.fueltracker.ui.theme.ThemePreferences
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleColor
-import com.fueltracker.ui.theme.adaptiveBackgroundTitleStyle
+import com.fueltracker.util.AppSnackbar
 import com.fueltracker.util.BackupManager
 import com.fueltracker.util.OutlierSensitivity
 import com.fueltracker.util.OutlierSensitivityPreferences
+import com.fueltracker.util.ParkingFeaturePreferences
 import com.fueltracker.util.XiaoxiongCsvImporter
 import com.fueltracker.viewmodel.MainViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 @Composable
 fun SettingsScreen(
@@ -114,6 +87,9 @@ fun SettingsScreen(
     // 同一时间只展开一个目录
     var expandedSection by rememberSaveable {
         mutableStateOf<String?>(null)
+    }
+    var expandedXiaoxiongMigration by rememberSaveable {
+        mutableStateOf(false)
     }
 
     var vehicleToDeleteId by rememberSaveable {
@@ -186,18 +162,10 @@ fun SettingsScreen(
         viewModel.createBackup(uri) { result ->
             result.fold(
                 onSuccess = {
-                    Toast.makeText(
-                        context,
-                        "备份导出成功",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    AppSnackbar.show(message = "备份导出成功", duration = SnackbarDuration.Short)
                 },
                 onFailure = {
-                    Toast.makeText(
-                        context,
-                        "导出失败: ${it.localizedMessage}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    AppSnackbar.show(message = "导出失败: ${it.localizedMessage}", duration = SnackbarDuration.Long)
                 }
             )
         }
@@ -212,11 +180,7 @@ fun SettingsScreen(
             if (isJson) {
                 selectedRestoreUri = uri
             } else {
-                Toast.makeText(
-                    context,
-                    "请选择 JSON 格式的备份文件",
-                    Toast.LENGTH_SHORT
-                ).show()
+                AppSnackbar.show(message = "请选择 JSON 格式的备份文件", duration = SnackbarDuration.Short)
             }
         }
     }
@@ -234,17 +198,9 @@ fun SettingsScreen(
 
             BackgroundPreferences.setBackground(context, uri)
 
-            Toast.makeText(
-                context,
-                "背景图片设置成功",
-                Toast.LENGTH_SHORT
-            ).show()
+            AppSnackbar.show(message = "背景图片设置成功", duration = SnackbarDuration.Short)
         } catch (e: Exception) {
-            Toast.makeText(
-                context,
-                "设置背景失败：${e.localizedMessage ?: "无法读取图片"}",
-                Toast.LENGTH_LONG
-            ).show()
+            AppSnackbar.show(message = "设置背景失败：${e.localizedMessage ?: "无法读取图片"}", duration = SnackbarDuration.Long)
         }
     }
 
@@ -286,47 +242,27 @@ fun SettingsScreen(
     // 设置首页
     // =====================================================
 
-    LazyColumn(
-        state = rememberLazyListState(),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = WindowInsets.statusBars
-                .asPaddingValues()
-                .calculateTopPadding() + 16.dp,
-            bottom = 32.dp,
-            start = 16.dp,
-            end = 16.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    MiuixGlassPageScaffold(
+        title = "设置与数据",
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+        LazyColumn(
+            state = rememberLazyListState(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(scrollModifier),
+            contentPadding = PaddingValues(
+                top = 12.dp,
+                bottom = 32.dp,
+                start = 16.dp,
+                end = 16.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
 
-        // 页面标题
-        item(key = "settings_title") {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            ) {
-                MiuixBackButton(
-                    onClick = onBack,
-                    iconTint = adaptiveBackgroundTitleColor(
-                        MiuixTheme.colorScheme.onBackground
-                    )
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = "设置与数据",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = adaptiveBackgroundTitleColor(
-                        MiuixTheme.colorScheme.onBackground
-                    ),
-                    style = adaptiveBackgroundTitleStyle()
-                )
-            }
+        item(key = "page_title") {
+            MiuixPageHeader(horizontalPadding = 0.dp)
         }
 
         // =================================================
@@ -335,7 +271,7 @@ fun SettingsScreen(
 
         item(key = "directory_vehicle") {
             SettingsDirectory(
-                icon = Icons.Default.DirectionsCar,
+                icon = MiuixAppIcons.Car,
                 title = "车辆信息",
                 subtitle = "查看、添加、编辑和管理车辆",
                 expanded = expandedSection == "vehicle",
@@ -387,7 +323,7 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsArrowRow(
-                    icon = Icons.Default.CarRental,
+                    icon = MiuixAppIcons.Car,
                     title = "添加新车辆",
                     subtitle = "录入新的车辆信息",
                     enabled = !viewModel.isBackupOperationRunning,
@@ -402,7 +338,7 @@ fun SettingsScreen(
 
         item(key = "directory_personalization") {
             SettingsDirectory(
-                icon = Icons.Default.Palette,
+                icon = MiuixAppIcons.Theme,
                 title = "个性化",
                 subtitle = "背景、导航栏和主题外观",
                 expanded = expandedSection == "personalization",
@@ -416,7 +352,7 @@ fun SettingsScreen(
                 }
             ) {
                 SettingsArrowRow(
-                    icon = Icons.Default.Folder,
+                    icon = MiuixAppIcons.Folder,
                     title = "个性化背景",
                     subtitle = if (BackgroundPreferences.backgroundUri != null) {
                         "已设置自定义背景，点击更换"
@@ -433,7 +369,7 @@ fun SettingsScreen(
                     SettingsDivider()
 
                     SettingsArrowRow(
-                        icon = Icons.Default.DeleteOutline,
+                        icon = MiuixAppIcons.Delete,
                         title = "恢复默认背景",
                         subtitle = "移除自定义图片，恢复主题默认背景",
                         enabled = !viewModel.isBackupOperationRunning,
@@ -446,7 +382,7 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsSwitchRow(
-                    icon = Icons.Default.CallToAction,
+                    icon = MiuixAppIcons.TopNavigation,
                     title = "悬浮式底栏",
                     subtitle = if (viewModel.isFloatingBottomBar) {
                         "当前为悬浮胶囊样式"
@@ -461,33 +397,15 @@ fun SettingsScreen(
 
                 SettingsDivider()
 
-                SettingsSwitchRow(
-                    icon = Icons.Default.BlurOn,
-                    title = "磨砂底栏效果",
-                    subtitle = if (viewModel.isGlassEffectEnabled) {
-                        "已开启，底栏使用磨砂效果"
-                    } else {
-                        "已关闭，底栏使用纯色背景"
-                    },
-                    checked = viewModel.isGlassEffectEnabled,
-                    onCheckedChange = {
-                        viewModel.toggleGlassEffect()
-                    },
-                    enabled = viewModel.isFloatingBottomBar
-                )
-
-                SettingsDivider()
-
                 SettingsArrowRow(
                     icon = when (currentThemeMode) {
-                        ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
-                        ThemeMode.LIGHT -> Icons.Default.LightMode
-                        ThemeMode.DARK -> Icons.Default.DarkMode
+                        ThemeMode.SYSTEM -> MiuixAppIcons.SystemPersonalization
+                        ThemeMode.LIGHT -> MiuixAppIcons.DisplayBrightness
+                        ThemeMode.DARK -> MiuixAppIcons.EyeProtection
                     },
                     title = "主题模式",
                     subtitle = currentThemeMode.displayName,
                     trailingText = currentThemeMode.displayName,
-                    trailingIcon = Icons.Default.UnfoldMore,
                     onClick = {
                         showThemePicker = true
                     }
@@ -496,26 +414,42 @@ fun SettingsScreen(
         }
 
 // =================================================
-// 3. 油耗计算
+// 3. 用车功能
 // =================================================
 
-        item(key = "directory_calculation") {
+        item(key = "directory_vehicle_features") {
             SettingsDirectory(
-                icon = Icons.Default.Calculate,
-                title = "油耗计算",
-                subtitle = "油耗统计和异常识别设置",
-                expanded = expandedSection == "calculation",
+                icon = MiuixAppIcons.Car,
+                title = "用车功能",
+                subtitle = "停车记录、油耗统计和异常识别设置",
+                expanded = expandedSection == "vehicle_features",
                 onClick = {
                     expandedSection =
-                        if (expandedSection == "calculation") {
+                        if (expandedSection == "vehicle_features") {
                             null
                         } else {
-                            "calculation"
+                            "vehicle_features"
                         }
                 }
             ) {
+                SettingsSwitchRow(
+                    icon = MiuixAppIcons.Car,
+                    title = "启用停车功能",
+                    subtitle = if (ParkingFeaturePreferences.isEnabled) {
+                        "首页显示停车入口、活动停车卡片和提醒"
+                    } else {
+                        "停车入口和提醒已关闭，已有记录会保留"
+                    },
+                    checked = ParkingFeaturePreferences.isEnabled,
+                    onCheckedChange = { enabled ->
+                        ParkingFeaturePreferences.setEnabled(context, enabled)
+                    }
+                )
+
+                SettingsDivider()
+
                 SettingsArrowRow(
-                    icon = Icons.Default.Tune,
+                    icon = MiuixAppIcons.Tune,
                     title = "偏离值识别",
                     subtitle = when (OutlierSensitivityPreferences.mode) {
                         OutlierSensitivity.STANDARD ->
@@ -524,7 +458,6 @@ fun SettingsScreen(
                             "宽松模式：适合补录或导入历史数据"
                     },
                     trailingText = OutlierSensitivityPreferences.mode.displayName,
-                    trailingIcon = Icons.Default.UnfoldMore,
                     onClick = {
                         showOutlierSensitivityPicker = true
                     }
@@ -534,22 +467,28 @@ fun SettingsScreen(
 
 
         // =================================================
-        // 3. 备份
+        // 4. 备份
         // =================================================
 
         item(key = "directory_backup") {
             SettingsDirectory(
-                icon = Icons.Default.Backup,
+                icon = MiuixAppIcons.Backup,
                 title = "备份",
-                subtitle = "数据导入、导出和小熊油耗数据迁移",
+                subtitle = "本地备份与小熊油耗数据迁移",
                 expanded = expandedSection == "backup",
+                animateSizeChanges = false,
                 onClick = {
                     expandedSection =
-                        if (expandedSection == "backup") null else "backup"
+                        if (expandedSection == "backup") {
+                            expandedXiaoxiongMigration = false
+                            null
+                        } else {
+                            "backup"
+                        }
                 }
             ) {
                 SettingsArrowRow(
-                    icon = Icons.Default.FileUpload,
+                    icon = MiuixAppIcons.UploadCloud,
                     title = "导出本地备份",
                     subtitle = "导出为 JSON 文件",
                     enabled = !viewModel.isBackupOperationRunning,
@@ -561,7 +500,7 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsArrowRow(
-                    icon = Icons.Default.FileDownload,
+                    icon = MiuixAppIcons.Download,
                     title = "恢复本地备份",
                     subtitle = "覆盖当前所有数据",
                     enabled = !viewModel.isBackupOperationRunning,
@@ -574,66 +513,76 @@ fun SettingsScreen(
 
                 SettingsDivider()
 
-                SettingsArrowRow(
-                    icon = Icons.Default.CloudDownload,
-                    title = "导入小熊油耗（加油）",
-                    subtitle = "导入 fuel-eco-*.csv",
-                    enabled = !viewModel.isBackupOperationRunning,
+                SettingsSubdirectory(
+                    icon = MiuixAppIcons.Download,
+                    title = "小熊油耗数据迁移",
+                    subtitle = "导入加油记录、费用记录或打开网页导出",
+                    expanded = expandedXiaoxiongMigration,
                     onClick = {
-                        fuelImporter.launch(
-                            arrayOf(
-                                "text/csv",
-                                "text/comma-separated-values",
-                                "text/plain",
-                                "application/vnd.ms-excel"
+                        expandedXiaoxiongMigration = !expandedXiaoxiongMigration
+                    }
+                ) {
+                    SettingsArrowRow(
+                        icon = MiuixAppIcons.Download,
+                        title = "导入加油记录",
+                        subtitle = "导入 fuel-eco-*.csv",
+                        enabled = !viewModel.isBackupOperationRunning,
+                        onClick = {
+                            fuelImporter.launch(
+                                arrayOf(
+                                    "text/csv",
+                                    "text/comma-separated-values",
+                                    "text/plain",
+                                    "application/vnd.ms-excel"
+                                )
                             )
-                        )
-                    }
-                )
+                        }
+                    )
 
-                SettingsDivider()
+                    SettingsDivider()
 
-                SettingsArrowRow(
-                    icon = Icons.Default.CloudDownload,
-                    title = "导入小熊油耗（费用）",
-                    subtitle = "导入 expense-*.csv",
-                    enabled = !viewModel.isBackupOperationRunning,
-                    onClick = {
-                        expenseImporter.launch(
-                            arrayOf(
-                                "text/csv",
-                                "text/comma-separated-values",
-                                "text/plain",
-                                "application/vnd.ms-excel"
+                    SettingsArrowRow(
+                        icon = MiuixAppIcons.Download,
+                        title = "导入费用记录",
+                        subtitle = "导入 expense-*.csv",
+                        enabled = !viewModel.isBackupOperationRunning,
+                        onClick = {
+                            expenseImporter.launch(
+                                arrayOf(
+                                    "text/csv",
+                                    "text/comma-separated-values",
+                                    "text/plain",
+                                    "application/vnd.ms-excel"
+                                )
                             )
-                        )
-                    }
-                )
+                        }
+                    )
 
-                SettingsDivider()
+                    SettingsDivider()
 
-                SettingsArrowRow(
-                    icon = Icons.Default.CloudDownload,
-                    title = "前往小熊网页导出",
-                    subtitle = "登录网页版导出 CSV 数据",
-                    onClick = {
-                        openExternalPage(
-                            context,
-                            "https://www.xiaoxiongyouhao.com/carowner/page_data_mgr.php",
-                            "无法打开浏览器"
-                        )
-                    }
-                )
+                    SettingsArrowRow(
+                        icon = MiuixAppIcons.Download,
+                        title = "前往小熊网页导出",
+                        subtitle = "登录网页版导出 CSV 数据",
+                        onClick = {
+                            openExternalPage(
+                                context,
+                                "https://www.xiaoxiongyouhao.com/carowner/page_data_mgr.php",
+                                "无法打开浏览器"
+                            )
+                        }
+                    )
+                }
             }
         }
 
         // =================================================
-        // 4. 权限设置
+        // 5. 权限设置
         // =================================================
 
         item(key = "directory_permissions") {
             SettingsDirectory(
-                icon = Icons.Default.Security,
+                icon = MiuixAppIcons.Security1,
                 title = "权限设置",
                 subtitle = "管理应用通知和定位权限",
                 expanded = expandedSection == "permissions",
@@ -647,7 +596,7 @@ fun SettingsScreen(
                 }
             ) {
                 SettingsArrowRow(
-                    icon = Icons.Default.Notifications,
+                    icon = MiuixAppIcons.Notifications,
                     title = "通知权限",
                     subtitle = if (notificationsEnabled) {
                         "已开启，记停车时会显示位置提醒"
@@ -659,7 +608,6 @@ fun SettingsScreen(
                     } else {
                         "未开启"
                     },
-                    trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     onClick = {
                         try {
                             val intent = Intent(
@@ -672,11 +620,7 @@ fun SettingsScreen(
                             }
                             context.startActivity(intent)
                         } catch (_: Exception) {
-                            Toast.makeText(
-                                context,
-                                "无法打开系统设置",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            AppSnackbar.show(message = "无法打开系统设置", duration = SnackbarDuration.Short)
                         }
                     }
                 )
@@ -684,7 +628,7 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsArrowRow(
-                    icon = Icons.Default.LocationOn,
+                    icon = MiuixAppIcons.Location,
                     title = "定位权限",
                     subtitle = when (locationPermissionStatus) {
                         "精确定位已开启" ->
@@ -701,7 +645,6 @@ fun SettingsScreen(
                         "仅允许大致位置" -> "部分授权"
                         else -> "未开启"
                     },
-                    trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     onClick = {
                         try {
                             val intent = Intent(
@@ -714,11 +657,7 @@ fun SettingsScreen(
                             )
                             context.startActivity(intent)
                         } catch (_: Exception) {
-                            Toast.makeText(
-                                context,
-                                "无法打开系统设置",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            AppSnackbar.show(message = "无法打开系统设置", duration = SnackbarDuration.Short)
                         }
                     }
                 )
@@ -726,12 +665,12 @@ fun SettingsScreen(
         }
 
         // =================================================
-        // 5. 关于
+        // 6. 关于
         // =================================================
 
         item(key = "directory_about") {
             SettingsDirectory(
-                icon = Icons.Default.Info,
+                icon = MiuixAppIcons.Info,
                 title = "关于",
                 subtitle = "版本信息、使用说明和更新历史",
                 expanded = expandedSection == "about",
@@ -741,7 +680,7 @@ fun SettingsScreen(
                 }
             ) {
                 SettingsArrowRow(
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    icon = MiuixAppIcons.Book,
                     title = "应用说明",
                     subtitle = "使用指南与常见问题",
                     onClick = {
@@ -752,7 +691,7 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsArrowRow(
-                    icon = Icons.Default.CloudDownload,
+                    icon = MiuixAppIcons.Download,
                     title = "查看更新",
                     subtitle = "跳转 QQ群 下载和反馈",
                     onClick = {
@@ -767,9 +706,9 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsArrowRow(
-                    icon = Icons.Default.Code,
+                    icon = MiuixAppIcons.Computer,
                     title = "查看 GitHub",
-                    subtitle = "觉得好用不要吝啬你的Star",
+                    subtitle = "觉得好用请在github点个star，这是对我的认可和支持",
                     onClick = {
                         openExternalPage(
                             context,
@@ -782,11 +721,22 @@ fun SettingsScreen(
                 SettingsDivider()
 
                 SettingsArrowRow(
-                    icon = Icons.Default.History,
+                    icon = MiuixAppIcons.Recent,
                     title = "更新历史",
                     subtitle = "查看历次版本更新内容",
                     onClick = {
                         showUpdateHistory = true
+                    }
+                )
+
+                SettingsDivider()
+
+                SettingsArrowRow(
+                    icon = MiuixAppIcons.Privacy,
+                    title = "隐私说明",
+                    subtitle = "了解应用信息处理与隐私保护",
+                    onClick = {
+                        showPrivacyDialog = true
                     }
                 )
 
@@ -815,32 +765,15 @@ fun SettingsScreen(
             }
         }
 
-        // =================================================
-        // 6. 隐私说明
-        // =================================================
-
-        item(key = "directory_privacy") {
-            SettingsDirectory(
-                icon = Icons.Default.PrivacyTip,
-                title = "隐私说明",
-                subtitle = "了解应用信息收集情况",
-                expanded = false,
-                onClick = {
-                    showPrivacyDialog = true
-                }
-            ) {
-                // 隐私内容通过独立弹窗展示
-            }
         }
-    }
 
     // =====================================================
     // 主题选择弹窗
     // =====================================================
 
-    if (showThemePicker) {
-        WindowBottomSheet(
-            show = true,
+    GlassBottomSheet(
+            show = showThemePicker,
+            backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
             title = "主题模式",
             onDismissRequest = {
                 showThemePicker = false
@@ -855,9 +788,9 @@ fun SettingsScreen(
                     val selected = currentThemeMode == mode
 
                     val icon = when (mode) {
-                        ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
-                        ThemeMode.LIGHT -> Icons.Default.LightMode
-                        ThemeMode.DARK -> Icons.Default.DarkMode
+                        ThemeMode.SYSTEM -> MiuixAppIcons.SystemPersonalization
+                        ThemeMode.LIGHT -> MiuixAppIcons.DisplayBrightness
+                        ThemeMode.DARK -> MiuixAppIcons.EyeProtection
                     }
 
                     Row(
@@ -894,7 +827,7 @@ fun SettingsScreen(
 
                         if (selected) {
                             Icon(
-                                Icons.Default.Check,
+                                MiuixAppIcons.Ok,
                                 "已选中",
                                 tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
@@ -904,15 +837,14 @@ fun SettingsScreen(
                 }
             }
         }
-    }
 
 // =====================================================
 // 偏离值识别模式选择
 // =====================================================
 
-    if (showOutlierSensitivityPicker) {
-        WindowBottomSheet(
-            show = true,
+    GlassBottomSheet(
+            show = showOutlierSensitivityPicker,
+            backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
             title = "偏离值识别",
             onDismissRequest = {
                 showOutlierSensitivityPicker = false
@@ -965,7 +897,7 @@ fun SettingsScreen(
 
                         if (selected) {
                             Icon(
-                                Icons.Default.Check,
+                                MiuixAppIcons.Ok,
                                 contentDescription = "已选中",
                                 tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
@@ -975,45 +907,39 @@ fun SettingsScreen(
                 }
             }
         }
-    }
     // =====================================================
 // 偏离值识别模式切换确认
 // =====================================================
 
-    pendingOutlierSensitivity?.let { targetMode ->
-        val currentMode = OutlierSensitivityPreferences.mode
-
-        MiuixConfirmDialog(
+    val targetMode = pendingOutlierSensitivity
+    val currentMode = OutlierSensitivityPreferences.mode
+    MiuixConfirmDialog(
             title = "确认切换识别模式？",
-            message = "即将从“${currentMode.displayName}”切换为“${targetMode.displayName}”。切换后会按新的识别规则重新处理异常数据，已有油耗统计结果可能发生变化。建议一般用户保持“标准模式”，确有必要时再调整。",
+            message = targetMode?.let { "即将从“${currentMode.displayName}”切换为“${it.displayName}”。切换后会按新的识别规则重新处理异常数据，已有油耗统计结果可能发生变化。建议一般用户保持“标准模式”，确有必要时再调整。" }.orEmpty(),
+            show = targetMode != null,
             confirmText = "确认切换",
             onConfirm = {
-                OutlierSensitivityPreferences.setMode(context, targetMode)
-                pendingOutlierSensitivity = null
-                Toast.makeText(
-                    context,
-                    "已切换为${targetMode.displayName}",
-                    Toast.LENGTH_SHORT
-                ).show()
+                targetMode?.let {
+                    OutlierSensitivityPreferences.setMode(context, it)
+                    pendingOutlierSensitivity = null
+                    AppSnackbar.show(message = "已切换为${it.displayName}", duration = SnackbarDuration.Short)
+                }
             },
             onDismiss = {
                 pendingOutlierSensitivity = null
             }
         )
-    }
     // =====================================================
     // 删除车辆确认
     // =====================================================
 
-    vehicles.firstOrNull {
+    val vehicleToDelete = vehicles.firstOrNull {
         it.id == vehicleToDeleteId
-    }?.let { vehicle ->
-        MiuixConfirmDialog(
+    }
+    MiuixConfirmDialog(
             title = "确认删除车辆？",
-            message = buildString {
-                append(
-                    "删除“${vehicle.brand} ${vehicle.model}”后，以下数据将被永久删除："
-                )
+            message = vehicleToDelete?.let { vehicle -> buildString {
+                append("删除“${vehicle.brand} ${vehicle.model}”后，以下数据将被永久删除：")
 
                 append("\n\n• 全部加油记录")
                 append("\n• 全部费用记录")
@@ -1022,24 +948,26 @@ fun SettingsScreen(
                 if (vehicle.isCurrent) {
                     append("\n\n注意：这是当前正在使用的车辆，删除后将自动切换到其他车辆（如果存在）。")
                 }
-            },
+            } }.orEmpty(),
+            show = vehicleToDelete != null,
             confirmText = "删除",
             onConfirm = {
-                vehicleToDeleteId = null
-                onDeleteVehicle(vehicle)
+                vehicleToDelete?.let {
+                    vehicleToDeleteId = null
+                    onDeleteVehicle(it)
+                }
             },
             onDismiss = {
                 vehicleToDeleteId = null
             }
         )
-    }
 
     // =====================================================
     // 恢复备份确认
     // =====================================================
 
-    selectedRestoreUri?.let { uri ->
-        MiuixConfirmDialog(
+    val restoreUri = selectedRestoreUri
+    MiuixConfirmDialog(
             title = "确认恢复备份？",
             message = "恢复备份将替换当前的以下数据：\n\n" +
                     "• 所有车辆资料\n" +
@@ -1047,86 +975,73 @@ fun SettingsScreen(
                     "• 所有费用记录（包括停车记录及当前停车状态）\n" +
                     "• 自定义费用分类（旧版备份未包含分类数据时，将清空当前自定义分类）\n\n" +
                     "此操作无法撤销，是否继续？",
+            show = restoreUri != null,
             confirmText = "覆盖并恢复",
             onConfirm = {
-                selectedRestoreUri = null
-
-                viewModel.restoreBackup(uri) { result ->
+                restoreUri?.let { uri ->
+                    selectedRestoreUri = null
+                    viewModel.restoreBackup(uri) { result ->
                     result.fold(
                         onSuccess = {
-                            Toast.makeText(
-                                context,
-                                "数据恢复成功！",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            AppSnackbar.show(message = "数据恢复成功！", duration = SnackbarDuration.Short)
                         },
                         onFailure = {
-                            Toast.makeText(
-                                context,
-                                "数据恢复失败: ${it.localizedMessage}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            AppSnackbar.show(message = "数据恢复失败: ${it.localizedMessage}", duration = SnackbarDuration.Long)
                         }
                     )
+                    }
                 }
             },
             onDismiss = {
                 selectedRestoreUri = null
             }
         )
-    }
 
     // =====================================================
     // 隐私声明
     // =====================================================
 
-    if (showPrivacyDialog) {
-        MiuixPrivacyDialog {
+    MiuixPrivacyDialog(show = showPrivacyDialog) {
             showPrivacyDialog = false
         }
-    }
 
     // =====================================================
     // 恢复默认背景确认
     // =====================================================
 
-    if (showClearBackgroundConfirm) {
-        MiuixConfirmDialog(
+    MiuixConfirmDialog(
             title = "恢复默认背景？",
             message = "清除自定义背景图片后，应用将恢复当前主题的默认背景。",
+            show = showClearBackgroundConfirm,
             confirmText = "恢复默认",
             onConfirm = {
                 BackgroundPreferences.clear(context)
                 showClearBackgroundConfirm = false
 
-                Toast.makeText(
-                    context,
-                    "已恢复默认背景",
-                    Toast.LENGTH_SHORT
-                ).show()
+                AppSnackbar.show(message = "已恢复默认背景", duration = SnackbarDuration.Short)
             },
             onDismiss = {
                 showClearBackgroundConfirm = false
             }
         )
-    }
 
     // =====================================================
     // 更新历史
     // =====================================================
 
-    if (showUpdateHistory) {
-        MiuixUpdateHistoryDialog {
+    MiuixUpdateHistoryDialog(show = showUpdateHistory) {
             showUpdateHistory = false
         }
-    }
 
     // =====================================================
     // 应用说明
     // =====================================================
 
-    if (showInstructions) {
-        MiuixInstructionsDialog {
+    MiuixInstructionsDialog(
+        show = showInstructions,
+        acknowledgmentAtScrollEnd = true,
+        dismissOnRequest = false
+    ) {
             showInstructions = false
         }
     }
@@ -1151,11 +1066,7 @@ private fun openExternalPage(
 
         context.startActivity(intent)
     } catch (_: Exception) {
-        Toast.makeText(
-            context,
-            errorMessage,
-            Toast.LENGTH_SHORT
-        ).show()
+        AppSnackbar.show(message = errorMessage, duration = SnackbarDuration.Short)
     }
 }
 
@@ -1210,22 +1121,14 @@ private fun <T> launchCsvImport(
     val fileUri = uri ?: return
 
     if (!isCsvFileUri(context, fileUri)) {
-        Toast.makeText(
-            context,
-            "请选择 .csv 格式的文件",
-            Toast.LENGTH_SHORT
-        ).show()
+        AppSnackbar.show(message = "请选择 .csv 格式的文件", duration = SnackbarDuration.Short)
         return
     }
 
     val vehicleId = viewModel.currentVehicle.value?.id
 
     if (vehicleId == null) {
-        Toast.makeText(
-            context,
-            "请先添加并选择车辆，再导入 CSV",
-            Toast.LENGTH_SHORT
-        ).show()
+        AppSnackbar.show(message = "请先添加并选择车辆，再导入 CSV", duration = SnackbarDuration.Short)
         return
     }
 
@@ -1255,24 +1158,16 @@ private fun <T> launchCsvImport(
                             }
                         )
 
-                        Toast.makeText(
-                            context,
-                            message,
-                            if (result.isSuccess) {
-                                Toast.LENGTH_SHORT
+                        AppSnackbar.show(message = message, duration = if (result.isSuccess) {
+                                SnackbarDuration.Short
                             } else {
-                                Toast.LENGTH_LONG
-                            }
-                        ).show()
+                                SnackbarDuration.Long
+                            })
                     }
                 }
             },
             onFailure = { error ->
-                Toast.makeText(
-                    context,
-                    "CSV 解析失败：${error.localizedMessage ?: "请确认文件是小熊油耗导出的${typeName} CSV"}",
-                    Toast.LENGTH_LONG
-                ).show()
+                AppSnackbar.show(message = "CSV 解析失败：${error.localizedMessage ?: "请确认文件是小熊油耗导出的${typeName} CSV"}", duration = SnackbarDuration.Long)
             }
         )
     }

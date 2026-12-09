@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +27,11 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+
+val LocalFuelGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+val LocalFuelOverlayBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 
 
@@ -33,6 +39,7 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
 fun MiuixConfirmDialog(
     title: String,
     message: String,
+    show: Boolean = true,
     confirmText: String = "确定",
     dismissText: String = "取消",
     confirmColor: Color? = null,
@@ -41,12 +48,23 @@ fun MiuixConfirmDialog(
 ) {
     val effectiveConfirmColor = confirmColor ?: MiuixTheme.colorScheme.error
     var actionTriggered by remember { mutableStateOf(false) }
+    var shownTitle by remember { mutableStateOf(title) }
+    var shownMessage by remember { mutableStateOf(message) }
+    LaunchedEffect(show, title, message) {
+        if (show) {
+            actionTriggered = false
+            shownTitle = title
+            shownMessage = message
+        }
+    }
+    val backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current
 
-    WindowBottomSheet(
-        show = true,
-        title = title,
+    GlassBottomSheet(
         onDismissRequest = onDismiss,
-        backgroundColor = MiuixTheme.colorScheme.surface
+        show = show,
+        backdrop = backdrop,
+        title = shownTitle,
+        containerColor = MiuixTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -55,7 +73,7 @@ fun MiuixConfirmDialog(
                 .padding(bottom = 28.dp)
         ) {
             Text(
-                text = message,
+                text = shownMessage,
                 fontSize = 14.sp,
                 color = MiuixTheme.colorScheme.onSurfaceSecondary,
                 lineHeight = 22.sp,
@@ -96,11 +114,19 @@ fun MiuixConfirmDialog(
 
 @SuppressLint("DefaultLocale")
 @Composable
-fun MiuixYearMonthSheet(initialYear: Int, initialMonth: Int, availableYears: List<Int>, onDismiss: () -> Unit, onConfirm: (Int, Int) -> Unit) {
+fun MiuixYearMonthSheet(initialYear: Int, initialMonth: Int, availableYears: List<Int>, show: Boolean = true, onDismiss: () -> Unit, onConfirm: (Int, Int) -> Unit) {
     var year by remember { mutableIntStateOf(initialYear) }
     var month by remember { mutableIntStateOf(initialMonth) }
-    WindowBottomSheet(
-        show = true,
+    LaunchedEffect(show, initialYear, initialMonth) {
+        if (show) {
+            year = initialYear
+            month = initialMonth
+        }
+    }
+    GlassBottomSheet(
+        onDismissRequest = onDismiss,
+        show = show,
+        backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
         title = "选择年月",
         startAction = {
             TextButton(
@@ -122,8 +148,7 @@ fun MiuixYearMonthSheet(initialYear: Int, initialMonth: Int, availableYears: Lis
                 )
             )
         },
-        onDismissRequest = onDismiss,
-        backgroundColor = MiuixTheme.colorScheme.surface
+        containerColor = MiuixTheme.colorScheme.surface
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -136,13 +161,16 @@ fun MiuixYearMonthSheet(initialYear: Int, initialMonth: Int, availableYears: Lis
 @Composable
 fun MiuixBottomSheetWrapper(
     title: String,
+    show: Boolean = true,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     confirmText: String = "确定",
     content: @Composable () -> Unit
 ) {
-    WindowBottomSheet(
-        show = true,
+    GlassBottomSheet(
+        onDismissRequest = onDismiss,
+        show = show,
+        backdrop = LocalFuelOverlayBackdrop.current ?: LocalFuelGlassBackdrop.current,
         title = title,
         startAction = {
             TextButton(
@@ -164,8 +192,7 @@ fun MiuixBottomSheetWrapper(
                 )
             )
         },
-        onDismissRequest = onDismiss,
-        backgroundColor = MiuixTheme.colorScheme.surface
+        containerColor = MiuixTheme.colorScheme.surface
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             content()

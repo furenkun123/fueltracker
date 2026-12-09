@@ -7,13 +7,11 @@ import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.os.Build
 import android.os.CancellationSignal
 import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -157,8 +155,7 @@ object LocationHelper {
     /**
      * 将 GPS 坐标转换为具体地址。
      *
-     * Android 13 及以上使用异步 Geocoder。
-     * Android 12 及以下使用后台线程执行旧版同步接口。
+     * 使用 Android 13 起提供的异步 Geocoder 接口。
      *
      * 最多等待 GEOCODER_TIMEOUT_SECONDS 秒。
      * 超时或解析失败返回 null。
@@ -178,10 +175,7 @@ object LocationHelper {
 
                 val geocoder = Geocoder(context, Locale.CHINA)
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-
-                    // Android 13 及以上：使用异步接口
-                    suspendCancellableCoroutine { continuation ->
+                suspendCancellableCoroutine { continuation ->
 
                         try {
                             geocoder.getFromLocation(
@@ -219,19 +213,6 @@ object LocationHelper {
                                 continuation.resume(null)
                             }
                         }
-                    }
-
-                } else {
-
-                    // Android 12 及以下：旧接口只能在后台线程执行
-                    @Suppress("DEPRECATION")
-                    runInterruptible(Dispatchers.IO) {
-                        geocoder.getFromLocation(
-                            location.latitude,
-                            location.longitude,
-                            1
-                        )?.firstOrNull()
-                    }
                 }
             }.also { result ->
                 if (result == null) {

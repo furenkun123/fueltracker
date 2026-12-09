@@ -173,15 +173,27 @@ fun ExpenseTrendCard(
                     points.map {
                         textMeasurer.measure(
                             it.value.toIntMoneyText(),
-                            TextStyle(color = onSurfaceColor, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            TextStyle(
+                                color = onSurfaceColor,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
                     }
                 }
 
                 val timeLayouts = remember(points, onSurfaceVariantColor) {
                     points.map { point ->
-                        val label = String.format(Locale.getDefault(), "%02d/%02d", point.year % 100, point.month)
-                        textMeasurer.measure(label, TextStyle(color = onSurfaceVariantColor, fontSize = 9.sp))
+                        val label = String.format(
+                            Locale.getDefault(),
+                            "%02d/%02d",
+                            point.year % 100,
+                            point.month
+                        )
+                        textMeasurer.measure(
+                            label,
+                            TextStyle(color = onSurfaceVariantColor, fontSize = 9.sp)
+                        )
                     }
                 }
 
@@ -191,14 +203,16 @@ fun ExpenseTrendCard(
 
                 LaunchedEffect(barCount, selectedYear) {
                     if (barCount > visibleCount) {
-                        snapshotFlow { scrollState.maxValue }.firstOrNull { it > 0 }?.let { scrollState.scrollTo(it) }
+                        snapshotFlow { scrollState.maxValue }.firstOrNull { it > 0 }
+                            ?.let { scrollState.scrollTo(it) }
                     } else {
                         scrollState.scrollTo(0)
                     }
                 }
 
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val chartWidth = if (barCount <= visibleCount) maxWidth else (maxWidth / visibleCount) * barCount
+                    val chartWidth =
+                        if (barCount <= visibleCount) maxWidth else (maxWidth / visibleCount) * barCount
 
                     Box(Modifier.fillMaxWidth().horizontalScroll(scrollState)) {
                         Canvas(Modifier.width(chartWidth).height(180.dp)) {
@@ -210,7 +224,8 @@ fun ExpenseTrendCard(
 
                             val coordinates = points.mapIndexed { index, point ->
                                 val x = index * slotWidth + slotWidth / 2f
-                                val y = bottomY - (chartHeight * (point.value / yMax).toFloat().coerceIn(0f, 1f))
+                                val y = bottomY - (chartHeight * (point.value / yMax).toFloat()
+                                    .coerceIn(0f, 1f))
                                 Offset(x, y)
                             }
 
@@ -223,7 +238,10 @@ fun ExpenseTrendCard(
                             drawPath(
                                 path = areaPath,
                                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    colors = listOf(primaryColor.copy(alpha = 0.3f), Color.Transparent),
+                                    colors = listOf(
+                                        primaryColor.copy(alpha = 0.3f),
+                                        Color.Transparent
+                                    ),
                                     startY = topSpace,
                                     endY = bottomY
                                 )
@@ -242,11 +260,22 @@ fun ExpenseTrendCard(
                             points.forEachIndexed { index, point ->
                                 val centerPoint = coordinates[index]
 
-                                drawCircle(color = Color.White, radius = 3.5.dp.toPx(), center = centerPoint)
-                                drawCircle(color = primaryColor, radius = 2.5.dp.toPx(), center = centerPoint)
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = 3.5.dp.toPx(),
+                                    center = centerPoint
+                                )
+                                drawCircle(
+                                    color = primaryColor,
+                                    radius = 2.5.dp.toPx(),
+                                    center = centerPoint
+                                )
 
                                 val textLayout = valueLayouts[index]
-                                val textX = (centerPoint.x - textLayout.size.width / 2f).coerceIn(0f, size.width - textLayout.size.width)
+                                val textX = (centerPoint.x - textLayout.size.width / 2f).coerceIn(
+                                    0f,
+                                    size.width - textLayout.size.width
+                                )
 
                                 var isAbove = index == 0 || point.value >= points[index - 1].value
 
@@ -266,7 +295,10 @@ fun ExpenseTrendCard(
                                 drawText(textLayout, topLeft = Offset(textX, textY))
 
                                 val timeLayout = timeLayouts[index]
-                                val timeX = (centerPoint.x - timeLayout.size.width / 2f).coerceIn(0f, size.width - timeLayout.size.width)
+                                val timeX = (centerPoint.x - timeLayout.size.width / 2f).coerceIn(
+                                    0f,
+                                    size.width - timeLayout.size.width
+                                )
                                 val timeY = bottomY + 6.dp.toPx()
 
                                 drawText(timeLayout, topLeft = Offset(timeX, timeY))
@@ -279,27 +311,27 @@ fun ExpenseTrendCard(
     }
 
     // 👇 核心修复：弹窗放在 Canvas 和 BoxWithConstraints 外部，直接放在 Composable 函数内
-    if (showYearPicker) {
-        val yearOptions = listOf<Int?>(null) + years
+    // 年份选择弹窗
+    val yearOptions = listOf<Int?>(null) + years
 
-        MiuixBottomSheetWrapper(
-            title = "选择年份",
-            onDismiss = { showYearPicker = false },
-            onConfirm = {
-                onYearSelected(tempSelectedYear)
-                showYearPicker = false
-            }
-        ) {
-            WheelList(
-                selectedValue = tempSelectedYear,
-                items = yearOptions,
-                modifier = Modifier.fillMaxWidth(),
-                visibleCount = 3,
-                style = WheelStyle.WithBackground,
-                itemLabel = { it?.let { y -> "${y}年" } ?: "全部年份" },
-                onChange = { tempSelectedYear = it }
-            )
+    MiuixBottomSheetWrapper(
+        title = "选择年份",
+        show = showYearPicker,
+        onDismiss = { showYearPicker = false },
+        onConfirm = {
+            onYearSelected(tempSelectedYear)
+            showYearPicker = false
         }
+    ) {
+        WheelList(
+            selectedValue = tempSelectedYear,
+            items = yearOptions,
+            modifier = Modifier.fillMaxWidth(),
+            visibleCount = 3,
+            style = WheelStyle.WithBackground,
+            itemLabel = { it?.let { y -> "${y}年" } ?: "全部年份" },
+            onChange = { tempSelectedYear = it }
+        )
     }
 }
 

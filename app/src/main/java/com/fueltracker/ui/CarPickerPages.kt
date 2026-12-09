@@ -1,5 +1,6 @@
 package com.fueltracker.ui
 
+// ✅ 引入 Miuix 主题
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,26 +15,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SearchOff
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,12 +50,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fueltracker.data.CarDatabase
 import com.fueltracker.data.Trim
-import com.fueltracker.ui.miuix.MiuixBackButton
+import com.fueltracker.ui.miuix.MiuixAppIcons
+import com.fueltracker.ui.miuix.MiuixGlassPageScaffold
+import com.fueltracker.ui.miuix.MiuixPageHeader
 import com.fueltracker.ui.miuix.MiuixSearchTextField
+import com.fueltracker.ui.miuix.dialogs.LocalFuelGlassBackdrop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-// ✅ 引入 Miuix 主题
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val TAG = "PickerScreen"
@@ -124,6 +128,9 @@ private fun <T> PickerListScreen(
     var all by remember { mutableStateOf<List<T>>(emptyList()) }
     var search by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val isSearchPinned by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex >= 1 }
+    }
 
     LaunchedEffect(loadKey) {
         loading = true; loadError = null; search = ""; all = emptyList()
@@ -151,26 +158,14 @@ private fun <T> PickerListScreen(
     }
 
     PickerScaffold(
+        title = title,
+        onBack = onBack,
         loading = loading,
         errorMessage = loadError
-    ) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            // 标题作为列表首项，和首页标题一样随列表自然滚出。
-            item(key = "picker_title") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    MiuixBackButton(onClick = onBack)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onBackground,
-                        maxLines = 1
-                    )
-                }
+    ) { scrollModifier ->
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().then(scrollModifier), contentPadding = PaddingValues(bottom = 16.dp)) {
+            item(key = "page_title") {
+                MiuixPageHeader()
             }
 
             if (showSearch) {
@@ -178,6 +173,15 @@ private fun <T> PickerListScreen(
                     Box(
                         Modifier
                             .fillMaxWidth()
+                            .then(
+                                if (isSearchPinned) {
+                                    Modifier.windowInsetsPadding(
+                                        WindowInsets.statusBars.only(WindowInsetsSides.Top)
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
                             .background(lightenPickerBackground(MiuixTheme.colorScheme.background))
                     ) {
                         PickerSearchBox(search, { search = it }, searchPlaceholder, onSearchAction)
@@ -215,36 +219,47 @@ private fun <T> PickerListScreen(
 
 @Composable
 private fun PickerScaffold(
+    title: String,
+    onBack: () -> Unit,
     loading: Boolean,
     errorMessage: String?,
-    content: @Composable () -> Unit
+    content: @Composable (Modifier) -> Unit
 ) {
-    Column(
+    MiuixGlassPageScaffold(
+        title = title,
+        backdrop = LocalFuelGlassBackdrop.current,
+        onBack = onBack
+    ) { scrollModifier ->
+      Column(
         modifier = Modifier
             .fillMaxSize()
             .background(lightenPickerBackground(MiuixTheme.colorScheme.background))
-            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
             .imePadding()
-    ) {
+      ) {
         if (errorMessage != null && !loading) {
             Text(
                 errorMessage,
                 fontSize = 12.sp,
                 color = MiuixTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
             )
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (loading) {
+                MiuixPageHeader(title = title, onBack = onBack)
                 // ✅ 替换为 Miuix 风格的加载圈
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     top.yukonga.miuix.kmp.basic.CircularProgressIndicator()
                 }
             } else {
-                content()
+                content(scrollModifier)
             }
         }
+    }
     }
 }
 
@@ -278,7 +293,7 @@ private fun ManualInputCard(title: String, placeholder: String, resetKey: Any?, 
                 onValueChange = { value = it },
                 placeholder = placeholder,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
+                onKeyboardAction = KeyboardActionHandler { submit() },
                 modifier = Modifier
                     .weight(1f)
                     .height(38.dp)
@@ -321,23 +336,23 @@ private fun PickerSearchBox(value: String, onValueChange: (String) -> Unit, plac
             .padding(horizontal = 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Search, null, tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(18.dp))
+            Icon(MiuixAppIcons.Search, null, tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             MiuixSearchTextField(
                 value = value,
                 onValueChange = onValueChange,
                 placeholder = placeholder,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {
+                onKeyboardAction = KeyboardActionHandler {
                     onSearchAction()
                     keyboard?.hide()
-                }),
+                },
                 modifier = Modifier.weight(1f),
                 placeholderEllipsis = true
             )
             if (value.isNotEmpty()) {
                 IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Clear, "清除", tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(16.dp))
+                    Icon(MiuixAppIcons.SearchBoxClear, "清除", tint = MiuixTheme.colorScheme.onSurfaceSecondary, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -360,7 +375,7 @@ private fun NoMatchText(text: String) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.SearchOff,
+            imageVector = MiuixAppIcons.NoContent,
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.5f),
             modifier = Modifier.size(48.dp)
@@ -387,7 +402,7 @@ private fun EmptyPickerState(searchText: String, hint: String, onManualInput: ()
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.SearchOff,
+            imageVector = MiuixAppIcons.NoContent,
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.5f),
             modifier = Modifier.size(48.dp)

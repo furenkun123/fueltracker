@@ -48,6 +48,7 @@ import kotlin.math.roundToInt
 @Composable
 fun VehicleCoverEditorSheet(
     vehicle: Vehicle,
+    show: Boolean,
     coverUri: Uri?,
     showInfoOnCover: Boolean,
     pendingCoverUri: Uri?,
@@ -63,25 +64,21 @@ fun VehicleCoverEditorSheet(
     var showCropEditor by remember(vehicle.id) {
         mutableStateOf(false)
     }
+    var activeCropUri by remember(vehicle.id) {
+        mutableStateOf<Uri?>(null)
+    }
 
     // 选择图片后自动进入裁剪界面
     LaunchedEffect(pendingCoverUri) {
         if (pendingCoverUri != null) {
+            activeCropUri = pendingCoverUri
             showCropEditor = true
         }
     }
 
-    // 新图片优先于当前封面
-    val cropUri = pendingCoverUri ?: if (showCropEditor) {
-        coverUri
-    } else {
-        null
-    }
-
-    if (showCropEditor && cropUri != null) {
-
-        VehicleCoverCropSheet(
-            uri = cropUri,
+    VehicleCoverCropSheet(
+            uri = activeCropUri,
+            show = show && showCropEditor && activeCropUri != null,
 
             // 新图片默认居中，旧图片读取原来的裁剪位置
             initialTransform = if (pendingCoverUri != null) {
@@ -100,7 +97,6 @@ fun VehicleCoverEditorSheet(
             },
 
             onConfirm = { transform ->
-
                 if (pendingCoverUri != null) {
 
                     // 保存新图片及其裁剪位置
@@ -127,14 +123,13 @@ fun VehicleCoverEditorSheet(
             }
         )
 
-    } else {
-
         val previewBitmap = rememberCoverPreview(coverUri)
         val cropTransform =
             VehicleCoverPreferences.getCropTransform(vehicle.id)
 
         MiuixBottomSheetWrapper(
             title = "车辆封面",
+            show = show && !showCropEditor,
             onDismiss = onDismiss,
             onConfirm = onDismiss,
             confirmText = "完成"
@@ -294,7 +289,6 @@ fun VehicleCoverEditorSheet(
                 }
             }
         }
-    }
 }
 
 @Composable

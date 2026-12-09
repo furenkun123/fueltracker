@@ -44,7 +44,8 @@ import kotlin.math.roundToInt
 
 @Composable
 fun VehicleCoverCropSheet(
-    uri: Uri,
+    uri: Uri?,
+    show: Boolean,
     initialTransform: VehicleCoverCropTransform,
     onDismiss: () -> Unit,
     onConfirm: (VehicleCoverCropTransform) -> Unit
@@ -108,6 +109,7 @@ fun VehicleCoverCropSheet(
 
     MiuixBottomSheetWrapper(
         title = "调整封面",
+        show = show,
         onDismiss = onDismiss,
         onConfirm = {
             onConfirm(
@@ -192,14 +194,14 @@ fun VehicleCoverCropSheet(
 }
 
 @Composable
-private fun rememberCropBitmap(uri: Uri): ImageBitmap? {
+private fun rememberCropBitmap(uri: Uri?): ImageBitmap? {
     val context = LocalContext.current
 
     val bitmap by produceState<ImageBitmap?>(
         initialValue = null,
         key1 = uri
     ) {
-        value = withContext(Dispatchers.IO) {
+        value = if (uri == null) null else withContext(Dispatchers.IO) {
             runCatching {
                 val source = ImageDecoder.createSource(
                     context.contentResolver,

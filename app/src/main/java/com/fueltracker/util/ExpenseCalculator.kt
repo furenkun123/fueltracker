@@ -63,7 +63,7 @@ fun computeSummary(
     rangeBounds: Pair<Long?, Long?>,
     rangeLabel: String
 ): ExpenseSummary {
-    val (start, end) = rangeBounds
+    val [start, end] = rangeBounds
 
     // 数据过滤依然使用完整的时间范围（确保本月哪怕有未来录入的数据也被包含在内）
     val filteredExpenses = expenses.filter { inRange(it.timestamp, start, end) }
@@ -138,7 +138,7 @@ fun buildStructureData(
     fuelRecords: List<FuelRecord>,
     rangeBounds: Pair<Long?, Long?>
 ): List<StructureItem> {
-    val (start, end) = rangeBounds
+    val [start, end] = rangeBounds
     val map = mutableMapOf<String, Double>()
 
     fuelRecords.filter {
@@ -151,11 +151,11 @@ fun buildStructureData(
         map["加油"] = it
     }
 
-    expenses.filter { inRange(it.timestamp, start, end) }.groupBy { it.category }.forEach { (cat, list) ->
+    expenses.filter { inRange(it.timestamp, start, end) }.groupBy { it.category }.forEach { [cat, list] ->
         map[cat] = (map[cat] ?: 0.0) + list.sumOf { it.amount }
     }
 
     val total = map.values.sum()
-    return map.map { (name, amount) -> StructureItem(name, amount, if (total > 0) (amount / total).toFloat() else 0f) }
+    return map.map { [name, amount] -> StructureItem(name, amount, if (total > 0) (amount / total).toFloat() else 0f) }
         .filter { it.amount > 0 }.sortedByDescending { it.amount }
 }
