@@ -1,17 +1,15 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 coreKtx = "1.19.1"
 junit = "4.13.2"
-kotlinxSerializationJson = "1.12.0"
-lifecycleRuntimeKtx = "2.11.0"
+kotlinxSerializationJson = "1.13.0"
+lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
-kotlin = "2.4.21"
-composeBom = "2026.09.00"
+kotlin = "2.5.0"
+composeBom = "2026.12.00"
 room = "2.8.5"
 ksp = "2.3.6"
-backdrop = "2.0.1"
-kyant-shapes = "1.2.1"
-miuix = "0.9.4"
+miuix = "0.9.5-rc05"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -22,7 +20,6 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
-androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 
 # Room
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
@@ -32,15 +29,14 @@ androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref =
 # Ktor
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
-backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
-kyant-shapes = { module = "io.github.kyant0:shapes", version.ref = "kyant-shapes" }
+
 
 #MIUIX
 
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
-# Miuix 扩展图标库 (Android)，可按需引入
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
+miuix-icons-symbol = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

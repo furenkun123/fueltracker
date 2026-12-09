@@ -19,16 +19,22 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-val appVersionCode = 57
-val appVersionName = "1.77"
+val appVersionCode = 58
+val appVersionName = "1.78"
 
 android {
     namespace = "com.fueltracker"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
+
 
     defaultConfig {
         applicationId = "com.fueltracker"
-        minSdk = 30
+        minSdk = 33
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
@@ -104,13 +110,11 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.backdrop)
-    implementation(libs.kyant.shapes)
 
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.preference)
+    implementation(libs.miuix.icons.symbol)
     testImplementation(libs.junit)
 }
