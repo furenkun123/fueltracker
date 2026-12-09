@@ -475,6 +475,66 @@
         "trims": {
           "2027款": [
             {
+              "name": "增程 Max后驱版 5座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Max后驱版 6座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Max四驱版 5座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Max四驱版 6座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Ultra后驱版 5座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Ultra后驱版 6座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Ultra四驱版 5座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 Ultra四驱版 6座",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 四驱经典版 5座",
+              "fuelTank": "65",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "增程 四驱经典版 6座",
+              "fuelTank": "60",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
               "name": "增程版",
               "fuelTank": "",
               "energyType": "增程式",
@@ -10755,6 +10815,18 @@
               "fuelTank": "",
               "energyType": "插电式混合动力",
               "fuelGrade": ""
+            },
+            {
+              "name": "插混 三电机 基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": ""
+            },
+            {
+              "name": "插混 双电机 基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": ""
             }
           ]
         }
@@ -11332,6 +11404,12 @@
               "name": "基本型",
               "fuelTank": "70",
               "energyType": "汽油+48V轻混系统",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "陆上公务舱 先享版",
+              "fuelTank": "70",
+              "energyType": "汽油",
               "fuelGrade": "95号"
             },
             {
@@ -15352,9 +15430,30 @@
       },
       "至境世家": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.0T 金标盛世版",
+              "fuelTank": "57",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "悦世版",
+              "fuelTank": "57",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "领世版",
+              "fuelTank": "57",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "万家版",
@@ -21865,6 +21964,21 @@
               "fuelTank": "80",
               "energyType": "汽油",
               "fuelGrade": "95号"
+            }
+          ]
+        }
+      },
+      "T700": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "基本型",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
             }
           ]
         }
@@ -29370,6 +29484,18 @@
               "fuelTank": "",
               "energyType": "油电混合",
               "fuelGrade": "95号"
+            },
+            {
+              "name": "CLA 200L 晖银版",
+              "fuelTank": "",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "CLA 220L 鎏金版",
+              "fuelTank": "",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
             }
           ]
         }
@@ -30104,7 +30230,19 @@
               "fuelGrade": "95号"
             },
             {
+              "name": "CLE 260 晖银版 轿跑车",
+              "fuelTank": "66",
+              "energyType": "汽油+48V轻混系统",
+              "fuelGrade": "95号"
+            },
+            {
               "name": "CLE 300 4MATIC 星铂版 敞篷轿跑车",
+              "fuelTank": "66",
+              "energyType": "汽油+48V轻混系统",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "CLE 300 4MATIC 星铂版 轿跑车",
               "fuelTank": "66",
               "energyType": "汽油+48V轻混系统",
               "fuelGrade": "95号"
@@ -49561,6 +49699,18 @@
               "fuelGrade": "92号"
             },
             {
+              "name": "全能荣耀款 1.5T 四驱尊享版 5座",
+              "fuelTank": "53",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "全能荣耀款 1.5T 四驱舒享版 5座",
+              "fuelTank": "53",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "全能荣耀款 1.5T 四驱风尚版 5座",
               "fuelTank": "53",
               "energyType": "汽油",
@@ -54560,6 +54710,7 @@
       },
       "英仕派": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款",
@@ -54568,6 +54719,26 @@
           "2019款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "1.5T Max版",
+              "fuelTank": "56",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T Plus版",
+              "fuelTank": "56",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T Pro版",
+              "fuelTank": "56",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "1.5T 典雅版",
@@ -55061,6 +55232,7 @@
       },
       "雅阁": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款",
@@ -55077,6 +55249,14 @@
           "2010款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "基本型",
+              "fuelTank": "",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "运动系列 260TURBO 尊贵版",
@@ -57073,6 +57253,12 @@
               "fuelTank": "53",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            },
+            {
+              "name": "改款 360THP Pro",
+              "fuelTank": "53",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
             }
           ],
           "2024款": [
@@ -58496,6 +58682,12 @@
           "2027款": [
             {
               "name": "360THP Max",
+              "fuelTank": "53",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "360THP 燃动版",
               "fuelTank": "53",
               "energyType": "汽油",
               "fuelGrade": "92号"
@@ -63553,7 +63745,7 @@
           ]
         }
       },
-      "海狮05 DM-i": {
+      "海狮05": {
         "years": [
           "2026款",
           "2025款"
@@ -67283,6 +67475,87 @@
               "fuelTank": "43",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "星马T3E": {
+        "years": [
+          "2025款"
+        ],
+        "trims": {
+          "2025款": [
+            {
+              "name": "纯电动仓栅式货车 创富版 宁德55.64kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动仓栅式货车 创富版 弗迪50.5kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动仓栅式货车 领航版 宁德55.64kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动仓栅式货车 领航版 弗迪50.5kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动厢式货车 创富版 宁德55.64kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动厢式货车 创富版 弗迪50.5kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动厢式货车 领航版 宁德55.64kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动厢式货车 领航版 弗迪50.5kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动栏板式货车 创富版 宁德55.64kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动栏板式货车 创富版 弗迪50.5kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动栏板式货车 领航版 宁德55.64kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "纯电动栏板式货车 领航版 弗迪50.5kWh",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
             }
           ]
         }
@@ -86586,6 +86859,21 @@
       }
     },
     "长安启源": {
+      "A05L": {
+        "years": [
+          "2026款"
+        ],
+        "trims": {
+          "2026款": [
+            {
+              "name": "插混 基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
       "A05经典": {
         "years": [
           "2025款",
@@ -87159,6 +87447,12 @@
             },
             {
               "name": "标箱四驱智尚型",
+              "fuelTank": "70",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "标箱四驱智驭型",
               "fuelTank": "70",
               "energyType": "增程式",
               "fuelGrade": "92号"
@@ -100662,7 +100956,19 @@
         "trims": {
           "2026款": [
             {
+              "name": "2.0T 自动汽油四驱创境版标箱",
+              "fuelTank": "73",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "2.0T 自动汽油四驱智享版",
+              "fuelTank": "73",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 自动汽油四驱极境版标箱",
               "fuelTank": "73",
               "energyType": "汽油",
               "fuelGrade": "92号"
@@ -100672,6 +100978,12 @@
               "fuelTank": "73",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 自动柴油四驱创境版标箱",
+              "fuelTank": "73",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
             },
             {
               "name": "2.3T 自动柴油四驱劲享版标箱",
@@ -100687,6 +100999,12 @@
             },
             {
               "name": "2.3T 自动柴油四驱智享版",
+              "fuelTank": "73",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.3T 自动柴油四驱极境版标箱",
               "fuelTank": "73",
               "energyType": "柴油",
               "fuelGrade": "0号"
@@ -101047,6 +101365,18 @@
         "trims": {
           "2027款": [
             {
+              "name": "110KM 两驱悦享版",
+              "fuelTank": "67",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "110KM 四驱悦享版",
+              "fuelTank": "67",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "两驱悦享版",
               "fuelTank": "67",
               "energyType": "插电式混合动力",
@@ -101074,6 +101404,12 @@
             },
             {
               "name": "135KM 四驱智享版",
+              "fuelTank": "67",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "135KM 四驱极境版",
               "fuelTank": "67",
               "energyType": "插电式混合动力",
               "fuelGrade": "92号"
@@ -103285,7 +103621,19 @@
               "fuelGrade": "92号"
             },
             {
+              "name": "2.0T 自动两驱汽油豪华版工程车",
+              "fuelTank": "73",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "2.0T 自动四驱汽油豪华版",
+              "fuelTank": "73",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 自动四驱汽油豪华版工程车",
               "fuelTank": "73",
               "energyType": "汽油",
               "fuelGrade": "92号"
@@ -111949,6 +112297,12 @@
               "fuelGrade": "92号"
             },
             {
+              "name": "L8+ 220KM 激光雷达 臻想版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "L8+ 220KM 激光雷达卓越版（700TOPS算力）",
               "fuelTank": "55",
               "energyType": "插电式混合动力",
@@ -119142,6 +119496,12 @@
             },
             {
               "name": "Pro",
+              "fuelTank": "55",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "Ultra",
               "fuelTank": "55",
               "energyType": "增程式",
               "fuelGrade": "95号"
@@ -126770,6 +127130,48 @@
             },
             {
               "name": "Pro 300TSI 智逸版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "改款 1.5L 自动五百万版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "改款 1.5L 自动得逸版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "改款 1.5L 自动星空五百万版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "改款 1.5L 自动满逸版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "改款 300TSI DSG星空满逸版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "改款 300TSI DSG星空领先版",
+              "fuelTank": "51",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "改款 300TSI DSG满逸版",
               "fuelTank": "51",
               "energyType": "汽油",
               "fuelGrade": "95号"
@@ -138436,12 +138838,21 @@
       },
       "G90": {
         "years": [
+          "2026款",
           "2025款",
           "2024款",
           "2023款",
           "2022款"
         ],
         "trims": {
+          "2026款": [
+            {
+              "name": "2.0T 星际七座版",
+              "fuelTank": "70",
+              "energyType": "汽油+48V轻混系统",
+              "fuelGrade": "92号"
+            }
+          ],
           "2025款": [
             {
               "name": "2.0T 尊享七座版",
@@ -151375,9 +151786,24 @@
       },
       "T10": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.0T 柴油版",
+              "fuelTank": "65",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T 汽油版",
+              "fuelTank": "70",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.0T 高配版",
@@ -158139,6 +158565,7 @@
       },
       "普拉多": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款",
@@ -158150,6 +158577,38 @@
           "2010款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.4T WALD沃德版 5座",
+              "fuelTank": "68",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.4T 全能TX版 5座",
+              "fuelTank": "68",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.4T 悍野WX版 5座",
+              "fuelTank": "68",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.4T 旗舰VX版 5座",
+              "fuelTank": "68",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.4T 穿越BX版 5座",
+              "fuelTank": "68",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.4T WALD沃德版 5座",
@@ -162178,9 +162637,18 @@
       },
       "鲨鱼": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "标准版",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "基本型",
@@ -166283,11 +166751,62 @@
       },
       "烈马": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.3T 1966大脚版",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 1966标准版",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 墨钻",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 墨钻大脚越野版",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 大海道版",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 荒地",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 长滩",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T 长滩大脚越野版",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.3T 亚马逊限量版",
@@ -170522,11 +171041,38 @@
       },
       "领睿": {
         "years": [
+          "2027款",
           "2025款",
           "2023款",
           "2022款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "EcoBoost 170 尊领PLUS",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EcoBoost 170 心动版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EcoBoost 170 畅领PLUS",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EcoBoost 170 铂领PLUS",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2025款": [
             {
               "name": "EcoBoost 170 尊领型",
@@ -181224,6 +181770,12 @@
         "trims": {
           "2026款": [
             {
+              "name": "火星7 2.0T 自动四驱极享型",
+              "fuelTank": "76",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "火星9 2.0T柴油自动四驱标轴至尊型PLUS",
               "fuelTank": "76",
               "energyType": "柴油+48V轻混系统",
@@ -181659,6 +182211,18 @@
         "trims": {
           "2026款": [
             {
+              "name": "火星7 全能者",
+              "fuelTank": "82",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "火星7 全能者TRAIL",
+              "fuelTank": "82",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "火星7 尊享版",
               "fuelTank": "82",
               "energyType": "插电式混合动力",
@@ -181666,6 +182230,18 @@
             },
             {
               "name": "火星7 尊享版工程车",
+              "fuelTank": "82",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "火星7 极享型",
+              "fuelTank": "82",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "火星7 极享型工程车",
               "fuelTank": "82",
               "energyType": "插电式混合动力",
               "fuelGrade": "92号"
@@ -194884,9 +195460,24 @@
     "华境": {
       "S": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "235km 四驱乾崑尊享鸿蒙+ 五座",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "255km 乾崑尊享鸿蒙+ 五座",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "200km 乾崑悦享版 六座",
@@ -200142,39 +200733,6 @@
           ]
         }
       },
-      "H6L": {
-        "years": [
-          "2026款"
-        ],
-        "trims": {
-          "2026款": [
-            {
-              "name": "1.5T Max",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "1.5T Pro",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T Max",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T Ultra",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            }
-          ]
-        }
-      },
       "H6L 新能源": {
         "years": [
           "2026款"
@@ -201234,117 +201792,6 @@
           ]
         }
       },
-      "大狗 PLUS": {
-        "years": [
-          "2026款",
-          "2023款"
-        ],
-        "trims": {
-          "2026款": [
-            {
-              "name": "1.5T 潮趣版",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T 四驱潮野版",
-              "fuelTank": "60",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T 潮野版",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            }
-          ],
-          "2023款": [
-            {
-              "name": "1.5T 两驱潮野版Plus",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T 两驱潮野版",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T 两驱潮野版Plus",
-              "fuelTank": "61",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T 四驱潮野Plus",
-              "fuelTank": "60",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            }
-          ]
-        }
-      },
-      "大狗 PLUS 新能源": {
-        "years": [
-          "2026款",
-          "2024款",
-          "2023款"
-        ],
-        "trims": {
-          "2026款": [
-            {
-              "name": "Hi4 105km 潮电版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "Hi4 150km 潮电版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "Hi4 200km 长续航潮电版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            }
-          ],
-          "2024款": [
-            {
-              "name": "Hi4 102km 潮电版Plus",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            }
-          ],
-          "2023款": [
-            {
-              "name": "DHT-PHEV 105km 潮电版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "DHT-PHEV 105km 潮电版Plus",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "DHT-PHEV 50km 潮电版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            }
-          ]
-        }
-      },
       "枭龙": {
         "years": [
           "2023款"
@@ -201366,66 +201813,6 @@
             {
               "name": "1.5L 52KM领航版",
               "fuelTank": "",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            }
-          ]
-        }
-      },
-      "枭龙MAX": {
-        "years": [
-          "2025款",
-          "2023款"
-        ],
-        "trims": {
-          "2025款": [
-            {
-              "name": "Hi4 110 Air",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "Hi4 110 Plus 智驾版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "Hi4 110 Pro",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "Hi4 165 Plus 长续航版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "Hi4 165 Ultra 智驾版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            }
-          ],
-          "2023款": [
-            {
-              "name": "1.5L Hi4 105 四驱智能旗舰版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "1.5L Hi4 105 四驱精英版",
-              "fuelTank": "55",
-              "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "1.5L Hi4 105 四驱领航版",
-              "fuelTank": "55",
               "energyType": "插电式混合动力",
               "fuelGrade": "92号"
             }
@@ -201532,27 +201919,6 @@
               "name": "Hi4 145 探索版",
               "fuelTank": "55",
               "energyType": "插电式混合动力",
-              "fuelGrade": "92号"
-            }
-          ]
-        }
-      },
-      "猛龙燃油": {
-        "years": [
-          "2025款"
-        ],
-        "trims": {
-          "2025款": [
-            {
-              "name": "2.0T 4WD Pro",
-              "fuelTank": "60",
-              "energyType": "汽油",
-              "fuelGrade": "92号"
-            },
-            {
-              "name": "2.0T 4WD Ultra",
-              "fuelTank": "60",
-              "energyType": "汽油",
               "fuelGrade": "92号"
             }
           ]
@@ -201831,6 +202197,129 @@
           ]
         }
       },
+      "长城H6L": {
+        "years": [
+          "2027款",
+          "2026款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "Hi2 电混Max版",
+              "fuelTank": "55",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi2 电混Ultra版",
+              "fuelTank": "55",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2026款": [
+            {
+              "name": "1.5T Max",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T Pro",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T Max",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T Ultra",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "长城H6L 新能源": {
+        "years": [
+          "2027款",
+          "2025款",
+          "2023款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "Hi4 210 Air",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 210 Max",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2025款": [
+            {
+              "name": "Hi4 110 Air",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 110 Plus 智驾版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 110 Pro",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 165 Plus 长续航版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 165 Ultra 智驾版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2023款": [
+            {
+              "name": "1.5L Hi4 105 四驱智能旗舰版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5L Hi4 105 四驱精英版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5L Hi4 105 四驱领航版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
       "长城大狗": {
         "years": [
           "2026款",
@@ -201853,7 +202342,19 @@
               "fuelGrade": "92号"
             },
             {
+              "name": "1.5T边牧领航版",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "2.0T DCT中华田园犬版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T中华田园犬领航版",
               "fuelTank": "60",
               "energyType": "汽油",
               "fuelGrade": "92号"
@@ -202028,6 +202529,177 @@
             },
             {
               "name": "改款 2.0T DCT四驱哮天犬版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "长城大狗 PLUS": {
+        "years": [
+          "2026款",
+          "2023款"
+        ],
+        "trims": {
+          "2026款": [
+            {
+              "name": "1.5T  Hi4电混 Max版",
+              "fuelTank": "55",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T Hi2电混 Pro版",
+              "fuelTank": "61",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T 潮趣版",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 四驱潮野版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 潮野版",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2023款": [
+            {
+              "name": "1.5T 两驱潮野版Plus",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 两驱潮野版",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 两驱潮野版Plus",
+              "fuelTank": "61",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 四驱潮野Plus",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "长城大狗 PLUS 新能源": {
+        "years": [
+          "2026款",
+          "2024款",
+          "2023款"
+        ],
+        "trims": {
+          "2026款": [
+            {
+              "name": "Hi4 105km 潮电版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 150km 潮电版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 200km 长续航潮电版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2024款": [
+            {
+              "name": "Hi4 102km 潮电版Plus",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2023款": [
+            {
+              "name": "DHT-PHEV 105km 潮电版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "DHT-PHEV 105km 潮电版Plus",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "DHT-PHEV 50km 潮电版",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "长城猛龙": {
+        "years": [
+          "2027款",
+          "2025款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "2.0T 4WD Pro",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 4WD Ultra",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 电混 Pro",
+              "fuelTank": "55",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4 电混 Ultra",
+              "fuelTank": "55",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2025款": [
+            {
+              "name": "2.0T 4WD Pro",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T 4WD Ultra",
               "fuelTank": "60",
               "energyType": "汽油",
               "fuelGrade": "92号"
@@ -208377,9 +209049,72 @@
       },
       "金葵花国悦": {
         "years": [
+          "2026款",
           "2024款"
         ],
         "trims": {
+          "2026款": [
+            {
+              "name": "3.0T 营运标准版 17座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运标准版 18座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运标准版 19座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运标准版 20座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运标准版 23座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运豪华版 17座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运豪华版 18座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运豪华版 19座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运豪华版 20座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "3.0T 营运豪华版 23座",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2024款": [
             {
               "name": "3.0T 商务版 20座",
@@ -208439,9 +209174,18 @@
     "赫菲特汽车": {
       "沃尔法海狮": {
         "years": [
+          "2027款",
           "2025款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "3.5L 自动行政版",
+              "fuelTank": "70",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2025款": [
             {
               "name": "平顶 舒适版",
@@ -211629,9 +212373,36 @@
     "iCAR": {
       "V25": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "后驱Max",
+              "fuelTank": "58",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "后驱Pro",
+              "fuelTank": "58",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "四驱Max+",
+              "fuelTank": "58",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "四驱Ultra",
+              "fuelTank": "58",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "后驱Max",
@@ -219456,6 +220227,36 @@
         "trims": {
           "2027款": [
             {
+              "name": "2.0TD i-HEV 大师典藏版",
+              "fuelTank": "60",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0TD i-HEV 揽晖悦尊版",
+              "fuelTank": "60",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0TD i-HEV 揽晖曜尊版",
+              "fuelTank": "60",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0TD i-HEV 揽晖至尊版",
+              "fuelTank": "60",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0TD i-HEV 揽晖荣尊版",
+              "fuelTank": "60",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "i-HEV智擎混动 2.0T 大师典藏版",
               "fuelTank": "60",
               "energyType": "油电混合",
@@ -223122,9 +223923,24 @@
       },
       "M7": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "远航家 251km 探索+ Pro版",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "远航家 251km 领航 Pro版",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "远航家 225km 探索+版",
@@ -223155,9 +223971,30 @@
       },
       "M8": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "330 三电机四驱旗舰+版",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "360 两驱旗舰版",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "360 两驱激光版",
+              "fuelTank": "60",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "基本型",
@@ -223543,6 +224380,42 @@
             },
             {
               "name": "135km 领航版",
+              "fuelTank": "51",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EF 130km 醇净版",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EM 130km 优行版",
+              "fuelTank": "51",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EM 130km 启航版",
+              "fuelTank": "51",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EM 135km 星舰版",
+              "fuelTank": "51",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EM 135km 智航版",
+              "fuelTank": "51",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "EM 135km 领航版",
               "fuelTank": "51",
               "energyType": "插电式混合动力",
               "fuelGrade": "92号"
@@ -224295,11 +225168,26 @@
       },
       "GV70": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2023款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.5T 两驱豪华版",
+              "fuelTank": "66",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.5T 四驱旗舰版",
+              "fuelTank": "66",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.5T 两驱豪华版",
@@ -224358,12 +225246,39 @@
       },
       "GV80": {
         "years": [
+          "2027款",
           "2026款",
           "2024款",
           "2023款",
           "2021款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.5T 四驱旗舰版 5座",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.5T 四驱旗舰版 7座",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.5T 四驱豪华版 5座",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.5T 四驱豪华版 7座",
+              "fuelTank": "80",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.5T 四驱旗舰版",
@@ -249950,6 +250865,24 @@
               "fuelTank": "",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            },
+            {
+              "name": "海狮Z系列 2021款 2.4L Z4汽油版2TZD",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "海狮Z系列 2021款 2.4L Z5厢货汽油版2TZD",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "海狮Z系列 2021款 2.4L Z5汽油版2TZD",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
             }
           ],
           "2019款": [
@@ -256913,6 +257846,12 @@
         "trims": {
           "2027款": [
             {
+              "name": "2.4L 自动旗舰型平顶7/9座",
+              "fuelTank": "70",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "2.4L 自动臻享型平顶 7座",
               "fuelTank": "70",
               "energyType": "汽油",
@@ -259065,9 +260004,18 @@
       },
       "格瑞维亚": {
         "years": [
+          "2027款",
           "2025款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "高顶两驱星辰版",
+              "fuelTank": "68",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            }
+          ],
           "2025款": [
             {
               "name": "高顶两驱星辰版",
@@ -260441,12 +261389,39 @@
       },
       "昆仑": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款",
           "2023款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "1.5T尊贵版 5座",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T尊贵版 7座",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T精英版 5座",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T精英版 7座",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "1.5T 大川版 5座",
@@ -263071,6 +264046,7 @@
       },
       "XT5": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款",
@@ -263083,6 +264059,32 @@
           "2016款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.0T 大都会型",
+              "fuelTank": "73",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 尊贵型",
+              "fuelTank": "82",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 豪华型",
+              "fuelTank": "82",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 铂金型",
+              "fuelTank": "82",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.0T 大都会型",
@@ -269724,6 +270726,21 @@
           ]
         }
       },
+      "梦想家8": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "插混 基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "95号"
+            }
+          ]
+        }
+      },
       "泰山": {
         "years": [
           "2026款"
@@ -269744,6 +270761,30 @@
             },
             {
               "name": "Ultra",
+              "fuelTank": "65",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "插混 Max",
+              "fuelTank": "65",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "插混 Max+",
+              "fuelTank": "65",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "插混 Ultra",
+              "fuelTank": "65",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "插混 黑武士",
               "fuelTank": "65",
               "energyType": "插电式混合动力",
               "fuelGrade": "95号"
@@ -271215,6 +272256,7 @@
       },
       "航海家": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2023款",
@@ -271222,6 +272264,38 @@
           "2021款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.0T 两驱典雅",
+              "fuelTank": "75",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 四驱奢雅",
+              "fuelTank": "75",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 四驱高雅",
+              "fuelTank": "75",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 总统强混",
+              "fuelTank": "75",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "2.0T 高雅强混",
+              "fuelTank": "75",
+              "energyType": "油电混合",
+              "fuelGrade": "95号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.0T 两驱启航",
@@ -279376,6 +280450,21 @@
           ]
         }
       },
+      "C19": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "增程 基本型",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": ""
+            }
+          ]
+        }
+      },
       "D19": {
         "years": [
           "2026款"
@@ -279430,6 +280519,21 @@
             {
               "name": "增程 480领航版",
               "fuelTank": "40",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "DX": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "增程 基本型",
+              "fuelTank": "",
               "energyType": "增程式",
               "fuelGrade": "92号"
             }
@@ -285621,6 +286725,39 @@
             }
           ]
         }
+      },
+      "900L": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "320长续航Halo",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "320长续航Ultra",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "430超长续航Ultra",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "430超长续航Ultra+",
+              "fuelTank": "55",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
       }
     },
     "领汇": {
@@ -289616,6 +290753,18 @@
         ],
         "trims": {
           "2026款": [
+            {
+              "name": "1.5T COOPER 开场白 三门版",
+              "fuelTank": "44",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
+            {
+              "name": "1.5T COOPER 开场白 五门版",
+              "fuelTank": "44",
+              "energyType": "汽油",
+              "fuelGrade": "95号"
+            },
             {
               "name": "2.0T COOPER S CABRIO PAUL SMITH 设计师款",
               "fuelTank": "44",
@@ -296408,12 +297557,48 @@
           ]
         }
       },
+      "5PLUS": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "1.5T 基本型",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T 混动基本型",
+              "fuelTank": "",
+              "energyType": "油电混合",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
       "5旅行车新能源": {
         "years": [
           "2026款"
         ],
         "trims": {
           "2026款": [
+            {
+              "name": "插电版",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": ""
+            }
+          ]
+        }
+      },
+      "5PLUS新能源": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
             {
               "name": "插电版",
               "fuelTank": "",
@@ -302919,6 +304104,21 @@
           ]
         }
       },
+      "瑞虎7 PRO": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "基本型",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
       "瑞虎7L": {
         "years": [
           "2026款"
@@ -303708,6 +304908,18 @@
               "name": "310TGDI DCT 非凡冠军豪华版",
               "fuelTank": "51",
               "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "基本型",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "混动 基本型",
+              "fuelTank": "",
+              "energyType": "油电混合",
               "fuelGrade": "92号"
             }
           ],
@@ -305577,6 +306789,18 @@
         "trims": {
           "2027款": [
             {
+              "name": "1.5T 尊贵型",
+              "fuelTank": "55",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T 旗舰型",
+              "fuelTank": "55",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
               "name": "基本型",
               "fuelTank": "",
               "energyType": "汽油",
@@ -305861,6 +307085,12 @@
               "fuelTank": "",
               "energyType": "插电式混合动力",
               "fuelGrade": ""
+            },
+            {
+              "name": "插混 基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": ""
             }
           ]
         }
@@ -306128,6 +307358,33 @@
               "fuelTank": "55",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "艾瑞泽9": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "1.5T 基本型",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "1.5T 混动版",
+              "fuelTank": "",
+              "energyType": "油电混合",
+              "fuelGrade": ""
+            },
+            {
+              "name": "2.0T 基本型",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": ""
             }
           ]
         }
@@ -307114,11 +308371,20 @@
       },
       "T9": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "220 长续航尊享型",
@@ -315036,6 +316302,21 @@
           ]
         }
       },
+      "NV200新能源": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "PHEV",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": ""
+            }
+          ]
+        }
+      },
       "NX7": {
         "years": [
           "2027款"
@@ -315092,6 +316373,42 @@
               "fuelTank": "50",
               "energyType": "增程式",
               "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "Terrano": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "柴油版",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": ""
+            },
+            {
+              "name": "汽油版",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": ""
+            }
+          ]
+        }
+      },
+      "Terrano新能源": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "基本型",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": ""
             }
           ]
         }
@@ -330521,6 +331838,7 @@
           "2017款",
           "2016款",
           "2015款",
+          "2014款",
           "2012款"
         ],
         "trims": {
@@ -330805,6 +332123,44 @@
             },
             {
               "name": "2.0i 精英版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0i 豪华导航版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0i 豪华版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
+          "2014款": [
+            {
+              "name": "2.0i 精英导航版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0i 精英版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0i 舒适导航版",
+              "fuelTank": "60",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0i 舒适版",
               "fuelTank": "60",
               "energyType": "汽油",
               "fuelGrade": "92号"
@@ -331719,6 +333075,7 @@
       },
       "森林人": {
         "years": [
+          "2027款",
           "2026款",
           "2024款",
           "2022款",
@@ -331736,6 +333093,20 @@
           "2010款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.5i AWD 尊贵版EyeSight",
+              "fuelTank": "63",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.5i AWD 旗舰版EyeSight",
+              "fuelTank": "63",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.5i AWD 尊贵版EyeSight",
@@ -336541,11 +337912,20 @@
       },
       "L07": {
         "years": [
+          "2027款",
           "2026款",
           "2025款",
           "2024款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "240智臻AI激光版",
+              "fuelTank": "45",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "240Max华为乾崑ADS SE版",
@@ -337449,10 +338829,25 @@
       },
       "400": {
         "years": [
+          "2027款",
           "2026款",
           "2025款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "2.0T 汽油版",
+              "fuelTank": "80",
+              "energyType": "汽油+48V轻混系统",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.4T 柴油版",
+              "fuelTank": "78",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            }
+          ],
           "2026款": [
             {
               "name": "2.0T 探境版",
@@ -337497,11 +338892,32 @@
       },
       "400新能源": {
         "years": [
+          "2027款",
           "2026款",
           "2024款",
           "2023款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "Hi4-T",
+              "fuelTank": "70",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4-T 智享版",
+              "fuelTank": "70",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "Hi4-Z 智享版",
+              "fuelTank": "77",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "Hi4-T",
@@ -338393,6 +339809,23 @@
               "fuelTank": "65",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            }
+          ]
+        }
+      }
+    },
+    "万象汽车": {
+      "DST神州5号": {
+        "years": [
+          "2022款"
+        ],
+        "trims": {
+          "2022款": [
+            {
+              "name": "纯电动厢式运输车",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
             }
           ]
         }
@@ -352238,6 +353671,60 @@
               "fuelTank": "",
               "energyType": "",
               "fuelGrade": ""
+            },
+            {
+              "name": "享界S9T 2025款 纯电 后驱Max (896线激光雷达）",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "享界S9T 2025款 纯电 四驱Max (896线激光雷达）",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "享界S9T 2025款 纯电 四驱Ultra (896线激光雷达）",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "增程 Max (192线激光雷达）",
+              "fuelTank": "52",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "增程 Max (896线激光雷达）",
+              "fuelTank": "52",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "增程 Max长续航版 (192线激光雷达）",
+              "fuelTank": "52",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "增程 Max长续航版 (896线激光雷达）",
+              "fuelTank": "52",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "增程 Ultra长续航版 (192线激光雷达）",
+              "fuelTank": "52",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "增程 Ultra长续航版 (896线激光雷达）",
+              "fuelTank": "52",
+              "energyType": "增程式",
+              "fuelGrade": "92号"
             }
           ]
         }
@@ -352277,6 +353764,12 @@
               "fuelTank": "62",
               "energyType": "增程式",
               "fuelGrade": "92号"
+            },
+            {
+              "name": "增程 升顶版",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": "95号"
             }
           ]
         }
@@ -353296,9 +354789,24 @@
       },
       "EX6": {
         "years": [
+          "2027款",
           "2026款"
         ],
         "trims": {
+          "2027款": [
+            {
+              "name": "激光雷达Ultra",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "激光雷达Ultra四驱",
+              "fuelTank": "",
+              "energyType": "插电式混合动力",
+              "fuelGrade": "92号"
+            }
+          ],
           "2026款": [
             {
               "name": "两驱基本型",
@@ -354837,6 +356345,21 @@
               "fuelTank": "75",
               "energyType": "汽油",
               "fuelGrade": "92号"
+            }
+          ]
+        }
+      },
+      "IONIQ(艾尼氪)V": {
+        "years": [
+          "2027款"
+        ],
+        "trims": {
+          "2027款": [
+            {
+              "name": "增程版 基本型",
+              "fuelTank": "",
+              "energyType": "增程式",
+              "fuelGrade": ""
             }
           ]
         }
@@ -378368,7 +379891,133 @@
           ],
           "2023款": [
             {
+              "name": "2.0T公务版自动汽油两驱超豪华标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T公务版自动汽油四驱超豪华标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T猎装版自动汽油两驱豪华型大双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T猎装版自动汽油两驱豪华型标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T猎装版自动汽油四驱豪华型大双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T猎装版自动汽油四驱豪华型标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.0T竞技版自动汽油四驱超豪华标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.3T猎装版手动柴油两驱豪华型大双",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.3T猎装版手动柴油四驱豪华型大双",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.3T猎装版自动柴油两驱豪华型大双",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.3T猎装版自动柴油四驱豪华型大双",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.3T竞技版自动柴油四驱超豪华标双",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.4T公务版手动汽油两驱豪华标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.4T公务版手动汽油四驱豪华标双",
+              "fuelTank": "",
+              "energyType": "汽油",
+              "fuelGrade": "92号"
+            },
+            {
+              "name": "2.8T探索版手动柴油四驱大双平底",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.8T重载公务版手动柴油两驱标双",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.8T重载版手动柴油两驱大双JE493ZLQ6E",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.8T重载版手动柴油两驱大双平底JE493ZLQ6E",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
               "name": "2.8T重载版手动柴油两驱标双JE493ZLQ6E",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.8T重载版手动柴油四驱大双JE493ZLQ6E",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.8T重载版手动柴油四驱大双平底JE493ZLQ6E",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.8T重载版手动柴油四驱标双JE493ZLQ6E",
               "fuelTank": "",
               "energyType": "柴油",
               "fuelGrade": "0号"
@@ -378382,6 +380031,42 @@
               "fuelGrade": "0号"
             },
             {
+              "name": "2.0T改款猎装版手动柴油两驱豪华型大双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T改款猎装版手动柴油两驱豪华型标双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T改款猎装版手动柴油四驱豪华型大双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T改款猎装版手动柴油四驱豪华型标双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T猎装版手动柴油两驱旗舰型大双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T猎装版手动柴油两驱旗舰型标双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
               "name": "2.0T猎装版手动柴油两驱豪华型大双HY4D20M",
               "fuelTank": "",
               "energyType": "柴油",
@@ -378389,6 +380074,18 @@
             },
             {
               "name": "2.0T猎装版手动柴油两驱豪华型标双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T猎装版手动柴油两驱超豪华型大双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T猎装版手动柴油两驱超豪华型标双HY4D20M",
               "fuelTank": "",
               "energyType": "柴油",
               "fuelGrade": "0号"
@@ -378425,6 +380122,12 @@
             },
             {
               "name": "2.0T猎装版手动柴油四驱超豪华型大双HY4D20M",
+              "fuelTank": "",
+              "energyType": "柴油",
+              "fuelGrade": "0号"
+            },
+            {
+              "name": "2.0T猎装版手动柴油四驱超豪华型标双HY4D20M",
               "fuelTank": "",
               "energyType": "柴油",
               "fuelGrade": "0号"
@@ -386283,6 +387986,30 @@
               "fuelTank": "60",
               "energyType": "增程式",
               "fuelGrade": "92号"
+            },
+            {
+              "name": "智己LS9 2026款 52 Ultra",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "智己LS9 2026款 52 Ultra 线控版",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "智己LS9 2026款 66 Ultra",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
+            },
+            {
+              "name": "智己LS9 2026款 Hyper",
+              "fuelTank": "",
+              "energyType": "",
+              "fuelGrade": ""
             }
           ]
         }
