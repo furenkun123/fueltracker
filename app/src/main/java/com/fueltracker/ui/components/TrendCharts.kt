@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,11 +30,213 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fueltracker.data.FuelRecord
 import com.fueltracker.ui.miuix.MiuixCard
 import com.fueltracker.ui.miuix.MiuixFilterChip
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Calendar
+
+private data class MonthlyFuelExpensePoint(
+    val year: Int,
+    val month: Int,
+    val amount: Double
+)
+
+@Composable
+fun MonthlyFuelExpenseCard(records: List<FuelRecord>) {
+    val secondaryColor = MiuixTheme.colorScheme.onSurfaceSecondary
+    val surfaceColor = MiuixTheme.colorScheme.onSurface
+    val barColor = MiuixTheme.colorScheme.primary
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val scrollState = rememberScrollState()
+
+    val monthlyPoints = remember(records) {
+        val transactions = records
+            .filter { it.actualPaidAmount.isFinite() && it.actualPaidAmount > 0.0 }
+        val amountsByMonth = transactions
+            .groupBy { record ->
+                Calendar.getInstance().apply { timeInMillis = record.timestamp }
+                    .let { it.get(Calendar.YEAR) * 12 + it.get(Calendar.MONTH) }
+            }
+            .mapValues { (_, monthRecords) -> monthRecords.sumOf { it.actualPaidAmount } }
+            .filterValues { it.isFinite() && it > 0.0 }
+
+        amountsByMonth.toSortedMap().map { (monthIndex, amount) ->
+            MonthlyFuelExpensePoint(
+                year = Math.floorDiv(monthIndex, 12),
+                month = Math.floorMod(monthIndex, 12) + 1,
+                amount = amount
+            )
+        }
+    }
+
+    LaunchedEffect(monthlyPoints) {
+        withFrameNanos { }
+        scrollState.scrollTo(scrollState.maxValue)
+    }
+
+    val maxAmount = monthlyPoints.maxOfOrNull { it.amount } ?: 0.0
+    val yMax = maxAmount.takeIf { it > 0.0 } ?: 1.0
+
+    MiuixCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "每月加油费用",
+                style = MiuixTheme.textStyles.title4,
+                fontWeight = FontWeight.SemiBold,
+                color = surfaceColor
+            )
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val axisWidth = 44.dp
+                val plotViewportWidth = (maxWidth - axisWidth).coerceAtLeast(0.dp)
+                val slotWidth = plotViewportWidth / 8
+                val contentWidth = slotWidth * maxOf(8, monthlyPoints.size)
+                val chartHeight = 176.dp
+                val topPadding = with(density) { 18.dp.toPx() }
+                val bottomPadding = with(density) { 30.dp.toPx() }
+
+                if (monthlyPoints.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(chartHeight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "暂无加油费用数据",
+                            fontSize = 12.sp,
+                            color = secondaryColor
+                        )
+                    }
+                } else Row(modifier = Modifier.fillMaxWidth()) {
+                    Canvas(
+                        modifier = Modifier
+                            .width(axisWidth)
+                            .height(chartHeight)
+                    ) {
+                        val labelArea = with(density) { 14.dp.toPx() }
+                        val plotTop = topPadding + labelArea
+                        val plotHeight = size.height - plotTop - bottomPadding
+                        for (step in 0..2) {
+                            val fraction = step / 2f
+                            val y = plotTop + plotHeight * (1f - fraction)
+                            val label = textMeasurer.measure(
+                                if (step == 0) "0" else formatChartAmount(yMax * fraction),
+                                TextStyle(color = secondaryColor, fontSize = 9.sp)
+                            )
+                            drawText(
+                                label,
+                                topLeft = Offset(
+                                    size.width - label.size.width - 5.dp.toPx(),
+                                    y - label.size.height / 2f
+                                )
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .width(plotViewportWidth)
+                            .height(chartHeight)
+                            .horizontalScroll(scrollState)
+                    ) {
+                        Canvas(
+                            modifier = Modifier
+                                .width(contentWidth)
+                                .height(chartHeight)
+                        ) {
+                            val labelArea = with(density) { 14.dp.toPx() }
+                            val plotTop = topPadding + labelArea
+                            val plotHeight = size.height - plotTop - bottomPadding
+                            val slotWidthPx = size.width / maxOf(8, monthlyPoints.size)
+                            val labelStyle = TextStyle(color = secondaryColor, fontSize = 8.sp)
+                            val amountStyle = TextStyle(color = secondaryColor, fontSize = 8.sp)
+
+                            for (step in 0..2) {
+                                val fraction = step / 2f
+                                val y = plotTop + plotHeight * (1f - fraction)
+                                drawLine(
+                                    color = surfaceColor.copy(alpha = 0.12f),
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = 1.dp.toPx()
+                                )
+                            }
+
+                            monthlyPoints.forEachIndexed { index, point ->
+                                val centerX = slotWidthPx * (index + 0.5f)
+                                val barHeight = (point.amount / yMax).toFloat() * plotHeight
+                                if (barHeight > 0f) {
+                                    val barTop = plotTop + plotHeight - barHeight
+                                    drawRoundRect(
+                                        color = barColor,
+                                        topLeft = Offset(
+                                            centerX - slotWidthPx * 0.28f,
+                                            barTop
+                                        ),
+                                        size = androidx.compose.ui.geometry.Size(
+                                            slotWidthPx * 0.56f,
+                                            barHeight
+                                        ),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                                    )
+
+                                    val amountLabel = textMeasurer.measure(
+                                        formatChartAmount(point.amount),
+                                        amountStyle
+                                    )
+                                    drawText(
+                                        amountLabel,
+                                        topLeft = Offset(
+                                            centerX - amountLabel.size.width / 2f,
+                                            (barTop - amountLabel.size.height - 2.dp.toPx())
+                                                .coerceAtLeast(topPadding - 2.dp.toPx())
+                                        )
+                                    )
+                                }
+
+                                val monthLabel = textMeasurer.measure(
+                                    "%02d/%02d".format(point.year % 100, point.month),
+                                    labelStyle
+                                )
+                                drawText(
+                                    monthLabel,
+                                    topLeft = Offset(
+                                        centerX - monthLabel.size.width / 2f,
+                                        size.height - monthLabel.size.height
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = "金额（元） · 左右滑动查看月份",
+                fontSize = 11.sp,
+                color = secondaryColor
+            )
+        }
+    }
+}
+
+private fun formatChartAmount(amount: Double): String = when {
+    amount >= 10_000.0 -> "%.1f万".format(amount / 10_000.0)
+    amount < 1.0 -> "%.2f".format(amount)
+    amount < 10.0 -> "%.1f".format(amount)
+    else -> "%.0f".format(amount)
+}
 
 data class ConsumptionTrendPoint(
     val timestamp: Long,

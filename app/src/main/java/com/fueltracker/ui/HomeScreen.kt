@@ -56,6 +56,7 @@ import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.components.ConsumptionTrendCard
 import com.fueltracker.ui.components.ConsumptionTrendPoint
+import com.fueltracker.ui.components.MonthlyFuelExpenseCard
 import com.fueltracker.ui.components.MiuixVehicleCard
 import com.fueltracker.ui.components.VehicleCoverEditorSheet
 import com.fueltracker.ui.components.scrollToHideFab
@@ -362,6 +363,9 @@ fun HomeScreen(
                     }
                 }
 
+                item(key = "chart_monthly_fuel_expense") {
+                    MonthlyFuelExpenseCard(records = records)
+                }
 
                 //油耗变化趋势
                 if (consumptionTrendPoints.size >= 2) {
