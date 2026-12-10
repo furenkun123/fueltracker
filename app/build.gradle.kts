@@ -19,8 +19,8 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-val appVersionCode = 58
-val appVersionName = "1.78"
+val appVersionCode = 59
+val appVersionName = "1.79"
 
 android {
     namespace = "com.fueltracker"

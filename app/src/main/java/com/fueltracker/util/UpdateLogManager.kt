@@ -88,6 +88,9 @@ object UpdateLogManager {
         ),
         58 to listOf(
             "主要修改一些外观，并且停车功能默认关闭"
+        ),
+        59 to listOf(
+            "费用界面直接点击类别查看折线图"
         )
         // 后续版本继续追加
     )
@@ -111,7 +114,8 @@ object UpdateLogManager {
         55 to "1.75",
         56 to "1.76",
         57 to "1.77",
-        58 to "1.78"
+        58 to "1.78",
+        59 to "1,79"
     )
 
     /**
