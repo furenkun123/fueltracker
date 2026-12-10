@@ -379,6 +379,13 @@ fun FuelTrackerApp(
         }
     }
 
+// 页面拖动时让活动胶囊跟随 Pager 当前页，不必等待惯性滚动完全结束
+    LaunchedEffect(pagerState.currentPage, pagerNavigationLocked) {
+        if (!pagerNavigationLocked && pagerState.currentPage in mainScreens.indices) {
+            navigationSelectedIndex = pagerState.currentPage
+        }
+    }
+
 // Pager 滑动结束后同步 ViewModel 和导航栏
     LaunchedEffect(pagerState.settledPage, showBottomBar) {
         if (!showBottomBar || pagerNavigationLocked) return@LaunchedEffect

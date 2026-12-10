@@ -198,8 +198,8 @@ fun ExpenseScreen(
     }
 
 
-    val monthTrend = remember(expenses, fuelRecords, selectedTrendYear) {
-        buildMonthTrend(expenses, fuelRecords, selectedTrendYear)
+    val monthTrend = remember(expenses, fuelRecords, selectedTrendYear, selectedCategory) {
+        buildMonthTrend(expenses, fuelRecords, selectedTrendYear, selectedCategory)
     }
 
     val isEmpty = expenses.isEmpty() &&
@@ -295,6 +295,7 @@ fun ExpenseScreen(
                             points = monthTrend,
                             years = trendYears,
                             selectedYear = selectedTrendYear,
+                            selectedCategory = selectedCategory,
                             onYearSelected = {
                                 viewModel.updateExpensesTrendYear(it)
                             }
@@ -308,7 +309,6 @@ fun ExpenseScreen(
                             onSelectedCategoryChange(
                                 if (selectedCategory == category) null else category
                             )
-                            resetExpenseList()
                         }
                     }
                 }

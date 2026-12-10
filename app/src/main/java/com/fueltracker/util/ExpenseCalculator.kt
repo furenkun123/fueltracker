@@ -110,7 +110,8 @@ fun computeSummary(
 fun buildMonthTrend(
     expenses: List<ExpenseRecord>,
     fuelRecords: List<FuelRecord>,
-    year: Int? // null = 全部
+    year: Int?, // null = 全部
+    category: String? = null // null = 全部类别
 ): List<MonthTrendPoint> {
     val grouped = mutableMapOf<Pair<Int, Int>, Double>()
 
@@ -123,9 +124,16 @@ fun buildMonthTrend(
         grouped[key] = (grouped[key] ?: 0.0) + amount
     }
 
-    fuelRecords.filter { it.isFuelTransaction() }
-        .forEach { accumulate(it.timestamp, it.actualPaidAmount) }
-    expenses.forEach { accumulate(it.timestamp, it.amount) }
+    if (category == null || category == "加油") {
+        fuelRecords.filter { it.isFuelTransaction() }
+            .forEach { accumulate(it.timestamp, it.actualPaidAmount) }
+    }
+    if (category == null) {
+        expenses.forEach { accumulate(it.timestamp, it.amount) }
+    } else if (category != "加油") {
+        expenses.filter { it.category == category }
+            .forEach { accumulate(it.timestamp, it.amount) }
+    }
 
     return grouped.entries
         .filter { it.value > 0.0 }

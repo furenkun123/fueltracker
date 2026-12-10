@@ -124,6 +124,7 @@ fun ExpenseTrendCard(
     points: List<MonthTrendPoint>,
     years: List<Int>,
     selectedYear: Int?,
+    selectedCategory: String? = null,
     onYearSelected: (Int?) -> Unit
 ) {
     val primaryColor = MiuixTheme.colorScheme.primary
@@ -146,7 +147,12 @@ fun ExpenseTrendCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (selectedYear == null) "费用趋势 · 全部" else "费用趋势 · ${selectedYear}年",
+                    buildString {
+                        append("费用趋势")
+                        selectedCategory?.let { append(" · $it") }
+                        selectedYear?.let { append(" · ${it}年") }
+                        if (selectedCategory == null && selectedYear == null) append(" · 全部")
+                    },
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                 )
 
