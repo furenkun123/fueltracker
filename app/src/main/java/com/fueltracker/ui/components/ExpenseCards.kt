@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -51,6 +52,12 @@ import kotlinx.coroutines.flow.firstOrNull
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
+
+private data class ExpenseTrendDisplayPoint(
+    val year: Int,
+    val month: Int?,
+    val value: Double
+)
 
 @Composable
 fun SummaryCard(
@@ -122,6 +129,7 @@ fun SummaryCard(
 @Composable
 fun ExpenseTrendCard(
     points: List<MonthTrendPoint>,
+    allYearPoints: List<MonthTrendPoint> = points,
     years: List<Int>,
     selectedYear: Int?,
     selectedCategory: String? = null,
@@ -135,6 +143,19 @@ fun ExpenseTrendCard(
     // 弹窗与临时选中状态
     var showYearPicker by remember { mutableStateOf(false) }
     var tempSelectedYear by remember { mutableStateOf<Int?>(null) }
+    var annualView by rememberSaveable { mutableStateOf(false) }
+
+    val displayPoints = remember(points, allYearPoints, annualView) {
+        if (annualView) {
+            allYearPoints.groupBy { it.year }
+                .map { [year, monthlyPoints] ->
+                    ExpenseTrendDisplayPoint(year, null, monthlyPoints.sumOf { it.value })
+                }
+                .sortedBy { it.year }
+        } else {
+            points.map { ExpenseTrendDisplayPoint(it.year, it.month, it.value) }
+        }
+    }
 
     val selectedYearText = if (selectedYear == null) "全部年份" else "${selectedYear}年"
 
@@ -150,33 +171,51 @@ fun ExpenseTrendCard(
                     buildString {
                         append("费用趋势")
                         selectedCategory?.let { append(" · $it") }
-                        selectedYear?.let { append(" · ${it}年") }
-                        if (selectedCategory == null && selectedYear == null) append(" · 全部")
+                        if (annualView) {
+                            append(" · 年度")
+                        } else {
+                            selectedYear?.let { append(" · ${it}年") }
+                            if (selectedCategory == null && selectedYear == null) append(" · 全部")
+                        }
                     },
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                 )
 
-                MiuixFilterChip(
-                    text = "$selectedYearText ▼",
-                    selected = true,
-                    onClick = {
-                        tempSelectedYear = selectedYear
-                        showYearPicker = true
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MiuixFilterChip(
+                        text = "按月",
+                        selected = !annualView,
+                        onClick = { annualView = false }
+                    )
+                    MiuixFilterChip(
+                        text = "按年",
+                        selected = annualView,
+                        onClick = { annualView = true }
+                    )
+                    if (!annualView) {
+                        MiuixFilterChip(
+                            text = "$selectedYearText ▼",
+                            selected = true,
+                            onClick = {
+                                tempSelectedYear = selectedYear
+                                showYearPicker = true
+                            }
+                        )
                     }
-                )
+                }
             }
             Spacer(Modifier.height(16.dp))
 
-            if (points.isEmpty()) {
+            if (displayPoints.isEmpty()) {
                 Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                     Text("该范围暂无费用记录", fontSize = 12.sp, color = onSurfaceVariantColor)
                 }
             } else {
-                val maxValue = points.maxOf { it.value }
+                val maxValue = displayPoints.maxOf { it.value }
                 val yMax = if (maxValue > 0) maxValue * 1.15 else 1.0
 
-                val valueLayouts = remember(points, onSurfaceColor) {
-                    points.map {
+                val valueLayouts = remember(displayPoints, onSurfaceColor) {
+                    displayPoints.map {
                         textMeasurer.measure(
                             it.value.toIntMoneyText(),
                             TextStyle(
@@ -188,14 +227,18 @@ fun ExpenseTrendCard(
                     }
                 }
 
-                val timeLayouts = remember(points, onSurfaceVariantColor) {
-                    points.map { point ->
-                        val label = String.format(
-                            Locale.getDefault(),
-                            "%02d/%02d",
-                            point.year % 100,
-                            point.month
-                        )
+                val timeLayouts = remember(displayPoints, onSurfaceVariantColor, annualView) {
+                    displayPoints.map { point ->
+                        val label = if (annualView) {
+                            "${point.year}年"
+                        } else {
+                            String.format(
+                                Locale.getDefault(),
+                                "%02d/%02d",
+                                point.year % 100,
+                                point.month ?: 1
+                            )
+                        }
                         textMeasurer.measure(
                             label,
                             TextStyle(color = onSurfaceVariantColor, fontSize = 9.sp)
@@ -204,10 +247,10 @@ fun ExpenseTrendCard(
                 }
 
                 val scrollState = rememberScrollState()
-                val visibleCount = 10 // 当前你设置的 10 个月
-                val barCount = points.size
+                val visibleCount = if (annualView) 8 else 10
+                val barCount = displayPoints.size
 
-                LaunchedEffect(barCount, selectedYear) {
+                LaunchedEffect(barCount, selectedYear, annualView) {
                     if (barCount > visibleCount) {
                         snapshotFlow { scrollState.maxValue }.firstOrNull { it > 0 }
                             ?.let { scrollState.scrollTo(it) }
@@ -228,7 +271,7 @@ fun ExpenseTrendCard(
 
                             val slotWidth = size.width / barCount
 
-                            val coordinates = points.mapIndexed { index, point ->
+                            val coordinates = displayPoints.mapIndexed { index, point ->
                                 val x = index * slotWidth + slotWidth / 2f
                                 val y = bottomY - (chartHeight * (point.value / yMax).toFloat()
                                     .coerceIn(0f, 1f))
@@ -263,7 +306,7 @@ fun ExpenseTrendCard(
                                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                             )
 
-                            points.forEachIndexed { index, point ->
+                            displayPoints.forEachIndexed { index, point ->
                                 val centerPoint = coordinates[index]
 
                                 drawCircle(
@@ -283,7 +326,7 @@ fun ExpenseTrendCard(
                                     size.width - textLayout.size.width
                                 )
 
-                                var isAbove = index == 0 || point.value >= points[index - 1].value
+                                var isAbove = index == 0 || point.value >= displayPoints[index - 1].value
 
                                 if (isAbove && (centerPoint.y - textLayout.size.height - 4.dp.toPx() < 0f)) {
                                     isAbove = false

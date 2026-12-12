@@ -91,6 +91,9 @@ object UpdateLogManager {
         ),
         59 to listOf(
             "费用界面直接点击类别查看折线图"
+        ),
+        60 to listOf(
+            "费用折线图支持按年度查看"
         )
         // 后续版本继续追加
     )
@@ -115,7 +118,8 @@ object UpdateLogManager {
         56 to "1.76",
         57 to "1.77",
         58 to "1.78",
-        59 to "1,79"
+        59 to "1,79",
+        60 to "1.80"
     )
 
     /**

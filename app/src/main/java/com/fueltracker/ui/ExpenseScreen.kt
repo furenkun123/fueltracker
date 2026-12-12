@@ -293,6 +293,9 @@ fun ExpenseScreen(
                     item(key = "trend") {
                         ExpenseTrendCard(
                             points = monthTrend,
+                            allYearPoints = remember(expenses, fuelRecords, selectedCategory) {
+                                buildMonthTrend(expenses, fuelRecords, null, selectedCategory)
+                            },
                             years = trendYears,
                             selectedYear = selectedTrendYear,
                             selectedCategory = selectedCategory,
