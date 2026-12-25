@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.room.withTransaction
 import com.fueltracker.AppScreen
 import com.fueltracker.data.AppDatabase
@@ -65,10 +66,24 @@ class MainViewModel(
 
     private fun refreshFuelWidget() {
         viewModelScope.launch {
+            val context = getApplication<Application>()
             runCatching {
-                FuelTrackerWidget().updateAll(getApplication<Application>())
+                val manager = GlanceAppWidgetManager(context)
+                val glanceIds = manager.getGlanceIds(FuelTrackerWidget::class.java)
+                Log.d(TAG, "Widget refresh requested: widgetCount=${glanceIds.size}, ids=$glanceIds")
+                if (glanceIds.isEmpty()) {
+                    Log.w(TAG, "No registered FuelTrackerWidget instances found")
+                }
+                glanceIds.forEach { glanceId ->
+                    runCatching {
+                        FuelTrackerWidget().update(context, glanceId)
+                        Log.d(TAG, "Widget update submitted: id=$glanceId")
+                    }.onFailure { error ->
+                        Log.e(TAG, "Widget update failed: id=$glanceId", error)
+                    }
+                }
             }.onFailure { error ->
-                Log.w(TAG, "refreshFuelWidget failed", error)
+                Log.e(TAG, "refreshFuelWidget failed while querying widget IDs", error)
             }
         }
     }
@@ -690,10 +705,26 @@ class MainViewModel(
 
                 // 在当前协程中等待 Glance 更新完成，避免启动子协程后切换流程先结束。
                 try {
-                    FuelTrackerWidget().updateAll(getApplication<Application>())
-                    Log.d(TAG, "Fuel widget refreshed after vehicle switch: id=${committed.id}")
+                    val context = getApplication<Application>()
+                    val glanceIds = GlanceAppWidgetManager(context)
+                        .getGlanceIds(FuelTrackerWidget::class.java)
+                    Log.d(
+                        TAG,
+                        "Vehicle switched to id=${committed.id}; widgetCount=${glanceIds.size}; widgetIds=$glanceIds"
+                    )
+                    if (glanceIds.isEmpty()) {
+                        Log.w(TAG, "Vehicle switched but no FuelTrackerWidget instances are registered")
+                    }
+                    glanceIds.forEach { glanceId ->
+                        try {
+                            FuelTrackerWidget().update(context, glanceId)
+                            Log.d(TAG, "Vehicle-switch widget update submitted: id=$glanceId")
+                        } catch (widgetError: Exception) {
+                            Log.e(TAG, "Vehicle-switch widget update failed: id=$glanceId", widgetError)
+                        }
+                    }
                 } catch (widgetError: Exception) {
-                    Log.e(TAG, "Fuel widget refresh after vehicle switch failed", widgetError)
+                    Log.e(TAG, "Vehicle-switch widget refresh failed while querying IDs", widgetError)
                 }
             } catch (e: CancellationException) {
                 throw e
