@@ -147,41 +147,55 @@ private fun FuelEntryScreen(
                     FuelEntryField("加油单价（元/L）", price, { price = it; error = "" })
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            FuelEntryField("", remaining, { remaining = it; error = "" })
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(Color(0xFFE9EAE4), RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFD4D5CE), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicTextField(
+                                value = remaining,
+                                onValueChange = { input ->
+                                    if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) { remaining = input; error = "" }
+                                },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                textStyle = TextStyle(fontSize = 14.sp, color = Color(0xFF242522)),
+                                decorationBox = { inner ->
+                                    if (remaining.isEmpty()) BasicText("数字", style = TextStyle(color = Color(0xFF777872), fontSize = 13.sp))
+                                    inner()
+                                }
+                            )
+                            BasicText(
+                                "加满",
+                                modifier = Modifier.background(Color(0xFFDCE5D9), RoundedCornerShape(6.dp)).clickable {
+                                    val capacity = vehicle?.tankCapacity ?: 0.0
+                                    if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
+                                    else error = "当前车辆未设置有效油箱容量"
+                                }.padding(horizontal = 5.dp, vertical = 4.dp),
+                                maxLines = 1, softWrap = false,
+                                style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium)
+                            )
+                            BasicText(
+                                if (remainingUnitPercent) "L" else "%",
+                                modifier = Modifier.background(Color(0xFFE0E3DA), RoundedCornerShape(6.dp)).clickable {
+                                    val capacity = vehicle?.tankCapacity ?: 0.0
+                                    if (capacity > 0.0) {
+                                        val current = remaining.toDoubleOrNull()
+                                        remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
+                                        remainingUnitPercent = !remainingUnitPercent
+                                        error = ""
+                                    } else error = "当前车辆未设置有效油箱容量"
+                                }.padding(horizontal = 7.dp, vertical = 4.dp),
+                                maxLines = 1, softWrap = false,
+                                style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium)
+                            )
                         }
-                        BasicText(
-                            "加满",
-                            modifier = Modifier.background(Color(0xFFE3E9E0), RoundedCornerShape(7.dp)).clickable {
-                                val capacity = vehicle?.tankCapacity ?: 0.0
-                                if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
-                                else error = "当前车辆未设置有效油箱容量"
-                            }.padding(horizontal = 5.dp, vertical = 8.dp),
-                            maxLines = 1,
-                            softWrap = false,
-                            style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium)
-                        )
-                        BasicText(
-                            if (remainingUnitPercent) "L" else "%",
-                            modifier = Modifier.background(Color(0xFFE9EAE4), RoundedCornerShape(7.dp)).clickable {
-                                val capacity = vehicle?.tankCapacity ?: 0.0
-                                if (capacity > 0.0) {
-                                    val current = remaining.toDoubleOrNull()
-                                    remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
-                                    remainingUnitPercent = !remainingUnitPercent
-                                    error = ""
-                                } else error = "当前车辆未设置有效油箱容量"
-                            }.padding(horizontal = 7.dp, vertical = 8.dp),
-                            maxLines = 1,
-                            softWrap = false,
-                            style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium)
-                        )
                     }
                     FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
 
