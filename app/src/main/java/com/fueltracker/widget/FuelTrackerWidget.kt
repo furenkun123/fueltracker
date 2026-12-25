@@ -61,6 +61,8 @@ private val ODOMETER = stringPreferencesKey("fuel_widget_odometer")
 private val ERROR = stringPreferencesKey("fuel_widget_error")
 private val ACTION = ActionParameters.Key<String>("fuel_action")
 private val LARGE = ActionParameters.Key<Boolean>("fuel_large")
+private val COMPACT = ActionParameters.Key<Boolean>("fuel_compact")
+private val WIDE = ActionParameters.Key<Boolean>("fuel_wide")
 
 private data class Snapshot(
     val vehicle: String, val grade: String, val latest: String, val average: String,
@@ -69,8 +71,14 @@ private data class Snapshot(
 
 class FuelTrackerSmallWidget : FuelWidgetBase(false)
 class FuelTrackerLargeWidget : FuelWidgetBase(true)
+class FuelTrackerMiniWidget : FuelWidgetBase(false, compact = true, wide = false)
+class FuelTrackerWideWidget : FuelWidgetBase(false, compact = true, wide = true)
 
-open class FuelWidgetBase(private val large: Boolean) : GlanceAppWidget() {
+open class FuelWidgetBase(
+    private val large: Boolean,
+    private val compact: Boolean = false,
+    private val wide: Boolean = false
+) : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Single
     override val stateDefinition = PreferencesGlanceStateDefinition
 
@@ -87,7 +95,7 @@ open class FuelWidgetBase(private val large: Boolean) : GlanceAppWidget() {
         val flow = observeSnapshot(context)
         provideContent {
             val data = flow.collectAsState(initial = first).value
-            FuelWidgetContent(data, large, currentState<Preferences>())
+            FuelWidgetContent(data, large, compact, wide, currentState<Preferences>())
         }
     }
 }
@@ -97,6 +105,12 @@ class FuelTrackerSmallWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 class FuelTrackerLargeWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = FuelTrackerLargeWidget()
+}
+class FuelTrackerMiniWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = FuelTrackerMiniWidget()
+}
+class FuelTrackerWideWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = FuelTrackerWideWidget()
 }
 
 class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback {
@@ -110,6 +124,8 @@ class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback
             return
         }
         val large = parameters[LARGE] ?: false
+        val compact = parameters[COMPACT] ?: false
+        val wide = parameters[WIDE] ?: false
         var failure: String? = null
 
         if (action == "save") {
@@ -172,8 +188,12 @@ class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback
                 action == "save" -> state[ERROR] = failure ?: "保存失败"
             }
         }
-        if (large) FuelTrackerLargeWidget().update(context, glanceId)
-        else FuelTrackerSmallWidget().update(context, glanceId)
+        when {
+            large -> FuelTrackerLargeWidget().update(context, glanceId)
+            compact && wide -> FuelTrackerWideWidget().update(context, glanceId)
+            compact -> FuelTrackerMiniWidget().update(context, glanceId)
+            else -> FuelTrackerSmallWidget().update(context, glanceId)
+        }
     }
 }
 
@@ -186,17 +206,49 @@ private fun inputKey(field: String) = when (field) {
 
 @Composable
 @androidx.glance.GlanceComposable
-private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences) {
+private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, wide: Boolean, state: Preferences) {
     val darkText = ColorProvider(Color(0xFF2C2C2C), Color(0xFFE6E6E6))
     val secondary = ColorProvider(Color(0xFF626269), Color(0xFFB0B0B5))
     // Glance/RemoteViews cannot blur launcher wallpaper; use translucent glass tints.
     val surface = ColorProvider(Color(0xD9F4F4F7), Color(0xD9121218))
     val tile = ColorProvider(Color(0xAEE5E5EA), Color(0xA82C2C32))
     val accent = ColorProvider(Color(0xFF1677FF), Color(0xFF4096FF))
-    Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(22.dp).padding(if (large) 12.dp else 9.dp)) {
+    Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(if (compact) 18.dp else 22.dp).padding(if (large) 12.dp else if (compact) 8.dp else 9.dp)) {
         if (state[MODE] == "__legacy_entry_disabled__") {
             EntryContent(data, large, state, darkText, secondary, tile, accent)
         } else {
+            if (compact) {
+                if (wide) {
+                    Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(GlanceModifier.defaultWeight()) {
+                            Text(data.vehicle, maxLines = 1, style = TextStyle(color = secondary, fontSize = 9.sp))
+                            Text(data.average, style = TextStyle(color = darkText, fontSize = 25.sp, fontWeight = FontWeight.Bold))
+                            Text("平均油耗 · L/100km", style = TextStyle(color = secondary, fontSize = 8.sp))
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("累计里程", style = TextStyle(color = secondary, fontSize = 8.sp))
+                            Text(data.distance + " km", style = TextStyle(color = darkText, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                            Text("累计支出  " + data.cost + " 元", style = TextStyle(color = secondary, fontSize = 9.sp))
+                        }
+                        Spacer(GlanceModifier.width(8.dp))
+                        Text("＋", modifier = GlanceModifier.background(accent).cornerRadius(12.dp)
+                            .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "open", COMPACT to true, WIDE to true)))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    }
+                } else {
+                    Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(GlanceModifier.defaultWeight()) {
+                            Text(data.average, style = TextStyle(color = darkText, fontSize = 24.sp, fontWeight = FontWeight.Bold))
+                            Text("L/100km 平均油耗", style = TextStyle(color = secondary, fontSize = 8.sp))
+                        }
+                        Text("＋", modifier = GlanceModifier.background(accent).cornerRadius(12.dp)
+                            .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "open", COMPACT to true)))
+                            .padding(horizontal = 9.dp, vertical = 7.dp),
+                            style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                    }
+                }
+            } else {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
                     Text("随记油耗", style = TextStyle(color = darkText, fontSize = if (large) 14.sp else 12.sp, fontWeight = FontWeight.Bold))
@@ -204,7 +256,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                 }
                 Text("＋ 记油耗",
                     modifier = GlanceModifier.background(accent).cornerRadius(14.dp)
-                        .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "open", LARGE to large)))
+                        .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "open", LARGE to large, COMPACT to compact, WIDE to wide)))
                         .padding(horizontal = 9.dp, vertical = 5.dp),
                     style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
@@ -234,6 +286,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                     // 2×2 仅显示累计里程和累计支出，不显示加油次数。
                     Stat("支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
                 }
+            }
             }
         }
     }
@@ -268,9 +321,9 @@ private fun EntryContent(
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("记油耗", style = TextStyle(color = text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
         Spacer(GlanceModifier.defaultWeight())
-        Text("取消", modifier = GlanceModifier.clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "cancel", LARGE to large))).padding(4.dp), style = TextStyle(color = secondary, fontSize = 10.sp))
+        Text("取消", modifier = GlanceModifier.clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "cancel", LARGE to large, COMPACT to compact, WIDE to wide))).padding(4.dp), style = TextStyle(color = secondary, fontSize = 10.sp))
         Text("保存", modifier = GlanceModifier.background(accent).cornerRadius(9.dp)
-            .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "save", LARGE to large)))
+            .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "save", LARGE to large, COMPACT to compact, WIDE to wide)))
             .padding(horizontal = 9.dp, vertical = 4.dp),
             style = TextStyle(color = ColorProvider(Color.White, Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
     }
@@ -279,7 +332,7 @@ private fun EntryContent(
         fields.forEach { item ->
             Text(item.second,
                 modifier = GlanceModifier.defaultWeight().padding(end = 2.dp).background(if (field == item.first) accent else tile)
-                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to ("field:${item.first}"), LARGE to large)))
+                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to ("field:${item.first}"), LARGE to large, COMPACT to compact, WIDE to wide)))
                     .padding(vertical = 5.dp),
                 style = TextStyle(color = if (field == item.first) ColorProvider(Color.White, Color(0xFF20211F)) else secondary, fontSize = if (large) 9.sp else 7.sp))
         }
@@ -297,7 +350,7 @@ private fun EntryContent(
             row.forEach { key ->
                 val action = when (key) { "." -> "dot"; "⌫" -> "delete"; else -> "digit:$key" }
                 Text(key, modifier = GlanceModifier.defaultWeight().padding(2.dp).background(tile).cornerRadius(6.dp)
-                    .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to action, LARGE to large)))
+                    .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to action, LARGE to large, COMPACT to compact, WIDE to wide)))
                     .padding(vertical = if (large) 6.dp else 3.dp),
                     style = TextStyle(color = text, fontSize = if (large) 14.sp else 11.sp, fontWeight = FontWeight.Medium))
             }
