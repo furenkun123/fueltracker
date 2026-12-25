@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.glance.appwidget.updateAll
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.room.withTransaction
 import com.fueltracker.AppScreen
@@ -703,21 +702,27 @@ class MainViewModel(
                 // 在当前协程中等待 Glance 更新完成，避免启动子协程后切换流程先结束。
                 try {
                     val context = getApplication<Application>()
-                    val glanceIds = GlanceAppWidgetManager(context)
-                        .getGlanceIds(FuelTrackerWidget::class.java)
+                    val manager = GlanceAppWidgetManager(context)
+                    val smallIds = manager.getGlanceIds(FuelTrackerSmallWidget::class.java)
+                    val largeIds = manager.getGlanceIds(FuelTrackerLargeWidget::class.java)
                     Log.d(
                         TAG,
-                        "Vehicle switched to id=${committed.id}; widgetCount=${glanceIds.size}; widgetIds=$glanceIds"
+                        "Vehicle switched to id=${committed.id}; smallWidgets=${smallIds.size}; largeWidgets=${largeIds.size}"
                     )
-                    if (glanceIds.isEmpty()) {
-                        Log.w(TAG, "Vehicle switched but no FuelTrackerWidget instances are registered")
-                    }
-                    glanceIds.forEach { glanceId ->
+                    smallIds.forEach { glanceId ->
                         try {
-                            FuelTrackerWidget().update(context, glanceId)
-                            Log.d(TAG, "Vehicle-switch widget update submitted: id=$glanceId")
+                            FuelTrackerSmallWidget().update(context, glanceId)
+                            Log.d(TAG, "Small widget update submitted: id=$glanceId")
                         } catch (widgetError: Exception) {
-                            Log.e(TAG, "Vehicle-switch widget update failed: id=$glanceId", widgetError)
+                            Log.e(TAG, "Small widget update failed: id=$glanceId", widgetError)
+                        }
+                    }
+                    largeIds.forEach { glanceId ->
+                        try {
+                            FuelTrackerLargeWidget().update(context, glanceId)
+                            Log.d(TAG, "Large widget update submitted: id=$glanceId")
+                        } catch (widgetError: Exception) {
+                            Log.e(TAG, "Large widget update failed: id=$glanceId", widgetError)
                         }
                     }
                 } catch (widgetError: Exception) {
