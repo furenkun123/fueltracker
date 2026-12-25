@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -91,6 +92,16 @@ class MainViewModel(
                 // 降级：标记就绪，避免永远 NotReady 导致通知永不更新
                 dataReady.value = true
             }
+        }
+
+        // 以 Room 的车辆数据流作为刷新依据，覆盖新增、编辑、切换、恢复备份等入口。
+        // 不依赖某个 UI 按钮是否恰好调用 refreshFuelWidget()。
+        viewModelScope.launch {
+            vehicleDao.observeAllVehicles()
+                .distinctUntilChanged()
+                .collect {
+                    refreshFuelWidget()
+                }
         }
     }
 
