@@ -111,6 +111,7 @@ private fun FuelEntryScreen(
     var paid by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var remaining by remember { mutableStateOf("") }
+    var remainingUnitPercent by remember { mutableStateOf(false) }
     var odometer by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -146,7 +147,24 @@ private fun FuelEntryScreen(
                     FuelEntryField("加油单价（元/L）", price, { price = it; error = "" })
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    FuelEntryField("剩余油量（L）", remaining, { remaining = it; error = "" })
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(if (remainingUnitPercent) "剩余油量（%）" else "剩余油量（L）", modifier = Modifier.weight(1f), style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
+                        BasicText("已加满", modifier = Modifier.background(Color(0xFFE3E9E0), RoundedCornerShape(7.dp)).clickable {
+                            val capacity = vehicle?.tankCapacity ?: 0.0
+                            if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
+                            else error = "当前车辆未设置有效油箱容量"
+                        }.padding(horizontal = 7.dp, vertical = 5.dp), style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium))
+                        BasicText(if (remainingUnitPercent) "L" else "%", modifier = Modifier.background(Color(0xFFE9EAE4), RoundedCornerShape(7.dp)).clickable {
+                            val capacity = vehicle?.tankCapacity ?: 0.0
+                            if (capacity > 0.0) {
+                                val current = remaining.toDoubleOrNull()
+                                remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
+                                remainingUnitPercent = !remainingUnitPercent
+                                error = ""
+                            } else error = "当前车辆未设置有效油箱容量"
+                        }.padding(horizontal = 7.dp, vertical = 5.dp), style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium))
+                    }
+                    FuelEntryField("", remaining, { remaining = it; error = "" })
                     FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
                 }
             }
@@ -166,7 +184,8 @@ private fun FuelEntryScreen(
                         val current = vehicle
                         val p = paid.toDoubleOrNull()
                         val u = price.toDoubleOrNull()
-                        val rem = remaining.toDoubleOrNull()
+                        val remInput = remaining.toDoubleOrNull()
+                        val rem = remInput?.let { if (remainingUnitPercent) it * (current?.tankCapacity ?: 0.0) / 100.0 else it }
                         val odo = odometer.toDoubleOrNull()
                         if (current == null || p == null || u == null || rem == null || odo == null) {
                             error = "请完整填写所有数字"
@@ -198,7 +217,7 @@ private fun FuelEntryField(
     focusRequester: FocusRequester? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        BasicText(label, style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
+        if (label.isNotBlank()) BasicText(label, style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
         BasicTextField(
             value = value,
             onValueChange = { input ->
