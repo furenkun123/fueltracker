@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -174,10 +175,10 @@ private fun FuelEntryScreen(
         Box(
             modifier = Modifier.matchParentSize()
                 .layerBackdrop(glassBackdrop)
-                .background(MiuixTheme.colorScheme.background.copy(alpha = 0.18f))
         )
         Column(
             modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
                 .drawBackdrop(
                     backdrop = glassBackdrop,
                     shape = { RoundedCornerShape(20.dp) },
