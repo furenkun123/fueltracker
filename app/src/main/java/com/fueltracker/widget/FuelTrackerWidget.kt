@@ -1,403 +1,334 @@
 package com.fueltracker.widget
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalSize
+import androidx.glance.LocalContext
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.actionRunCallback
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.action.actionStartActivity
-import android.content.Intent
-import androidx.glance.LocalContext
-import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.cornerRadius
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider as GlanceColorProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fueltracker.data.AppDatabase
+import com.fueltracker.data.FuelRecord
+import com.fueltracker.data.Vehicle
 import com.fueltracker.util.FuelCalculator
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
-private data class FuelWidgetSnapshot(
-    val vehicleName: String,
-    val latestConsumption: String,
-    val averageConsumption: String,
-    val totalDistance: String,
-    val totalVolume: String,
-    val totalCost: String,
-    val refuelCount: String
+private val MODE = stringPreferencesKey("fuel_widget_mode")
+private val FIELD = stringPreferencesKey("fuel_widget_field")
+private val PAID = stringPreferencesKey("fuel_widget_paid")
+private val PRICE = stringPreferencesKey("fuel_widget_price")
+private val REMAINING = stringPreferencesKey("fuel_widget_remaining")
+private val ODOMETER = stringPreferencesKey("fuel_widget_odometer")
+private val ERROR = stringPreferencesKey("fuel_widget_error")
+private val ACTION = ActionParameters.Key<String>("fuel_action")
+private val LARGE = ActionParameters.Key<Boolean>("fuel_large")
+
+private data class Snapshot(
+    val vehicle: String, val grade: String, val latest: String, val average: String,
+    val distance: String, val volume: String, val cost: String, val count: String
 )
 
-class FuelTrackerWidget : GlanceAppWidget() {
+class FuelTrackerSmallWidget : FuelWidgetBase(false)
+class FuelTrackerLargeWidget : FuelWidgetBase(true)
 
-    override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(
-            DpSize(180.dp, 110.dp),
-            DpSize(180.dp, 230.dp)
-        )
-    )
+open class FuelWidgetBase(private val large: Boolean) : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Single
+    override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        android.util.Log.d("FuelTrackerWidget", "provideGlance START id=$id")
-        // 数据读取必须有边界：Glance 在内容生成前失败时会一直显示 initialLayout。
-        // 数据库首次打开、迁移或统计计算异常时，使用可见错误状态代替无限加载。
-        val snapshot = try {
-            withTimeoutOrNull(10_000L) {
-                withContext(Dispatchers.IO) {
-                    loadSnapshot(context)
-                }
-            } ?: run {
-                android.util.Log.w("FuelTrackerWidget", "数据加载超时 id=$id")
-                FuelWidgetSnapshot(
-                "数据加载超时",
-                "--", "--", "--", "--", "--", "--"
-                )
-            }
+        val first = try {
+            withTimeoutOrNull(10_000L) { withContext(Dispatchers.IO) { loadSnapshot(context) } }
+                ?: emptySnapshot("数据加载超时")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.e("FuelTrackerWidget", "加载组件数据失败", e)
-            FuelWidgetSnapshot(
-                "暂时无法读取数据",
-                "--", "--", "--", "--", "--", "--"
-            )
+            android.util.Log.e("FuelTrackerWidget", "load snapshot failed", e)
+            emptySnapshot("暂时无法读取数据")
         }
-
-        android.util.Log.d("FuelTrackerWidget", "provideGlance DATA_READY id=$id vehicle=${snapshot.vehicleName} latest=${snapshot.latestConsumption}")
-        // provideContent 后 Glance 会保持当前 composition 一段时间；
-        // update() 不会重启仍在运行的 provideGlance，因此必须在 composition 内订阅 Room Flow。
-        val snapshotFlow = observeSnapshot(context)
+        val flow = observeSnapshot(context)
         provideContent {
-            val liveSnapshot = snapshotFlow.collectAsState(initial = snapshot).value
-            FuelTrackerWidgetContent(liveSnapshot)
+            val data = flow.collectAsState(initial = first).value
+            FuelWidgetContent(data, large, currentState<Preferences>())
         }
-        android.util.Log.d("FuelTrackerWidget", "provideGlance CONTENT_PROVIDED id=$id")
     }
 }
 
-class FuelTrackerWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = FuelTrackerWidget()
-
-    override fun onReceive(context: Context, intent: Intent) {
-        android.util.Log.d(
-            "FuelTrackerWidget",
-            "Receiver onReceive action=${intent.action}"
-        )
-        super.onReceive(context, intent)
-    }
+class FuelTrackerSmallWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = FuelTrackerSmallWidget()
+}
+class FuelTrackerLargeWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = FuelTrackerLargeWidget()
 }
 
-private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
-    val database = AppDatabase.getInstance(context)
-    val vehicles = database.vehicleDao().getAllVehicles()
-    val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val action = parameters[ACTION] ?: return
+        val large = parameters[LARGE] ?: false
+        var failure: String? = null
 
-    if (vehicle == null) {
-        return FuelWidgetSnapshot("尚未添加车辆", "--", "--", "--", "--", "--", "--")
-    }
-
-    val records = database.fuelDao().getRecordsByVehicleId(vehicle.id)
-    return buildSnapshot(vehicle, records)
-}
-
-private fun observeSnapshot(context: Context): Flow<FuelWidgetSnapshot> {
-    val database = AppDatabase.getInstance(context)
-    return database.vehicleDao().observeAllVehicles()
-        .flatMapLatest { vehicles ->
-            val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
-            if (vehicle == null) {
-                flowOf(FuelWidgetSnapshot("尚未添加车辆", "--", "--", "--", "--", "--", "--"))
-            } else {
-                database.fuelDao().observeRecords(vehicle.id)
-                    .map { records -> buildSnapshot(vehicle, records) }
+        if (action == "save") {
+            try {
+                withContext(Dispatchers.IO) {
+                    val db = AppDatabase.getInstance(context)
+                    val vehicles = db.vehicleDao().getAllVehicles()
+                    val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+                        ?: error("请先添加车辆")
+                    require(vehicle.fuelType != "纯电动") { "当前版本不支持纯电动车辆" }
+                    val state = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
+                    val paid = state[PAID]?.toDoubleOrNull() ?: error("请输入有效的实付金额")
+                    val price = state[PRICE]?.toDoubleOrNull() ?: error("请输入有效的加油单价")
+                    val remaining = state[REMAINING]?.toDoubleOrNull() ?: error("请输入加油后的剩余油量")
+                    val odometer = state[ODOMETER]?.toDoubleOrNull() ?: error("请输入当前公里数")
+                    require(paid.isFinite() && paid > 0.0) { "实付金额必须大于 0" }
+                    require(price.isFinite() && price > 0.0) { "加油单价必须大于 0" }
+                    require(remaining.isFinite() && remaining >= 0.0 && remaining <= vehicle.tankCapacity) { "剩余油量超出油箱容量" }
+                    require(odometer.isFinite() && odometer > 0.0) { "公里数必须大于 0" }
+                    val volume = paid / price
+                    require(volume.isFinite() && volume > 0.0) { "计算出的加油量无效" }
+                    db.fuelDao().insert(FuelRecord(
+                        vehicleId = vehicle.id, timestamp = System.currentTimeMillis(),
+                        fuelGrade = vehicle.fuelGrade.ifBlank { "92#" }, odometer = odometer,
+                        volume = volume, totalAmount = paid, actualPaidAmount = paid,
+                        unitPrice = price, remainingFuel = remaining
+                    ))
+                }
+            } catch (e: Exception) {
+                failure = e.message ?: "保存失败"
             }
         }
+
+        updateAppWidgetState(context, glanceId) { state ->
+            when {
+                action == "open" -> {
+                    state[MODE] = "entry"; state[FIELD] = "paid"; state[ERROR] = ""
+                    state[PAID] = ""; state[PRICE] = ""; state[REMAINING] = ""; state[ODOMETER] = ""
+                }
+                action == "cancel" -> { state[MODE] = "summary"; state[ERROR] = "" }
+                action.startsWith("field:") -> { state[FIELD] = action.substringAfter(":"); state[ERROR] = "" }
+                action.startsWith("digit:") -> {
+                    val key = inputKey(state[FIELD] ?: "paid")
+                    val old = state[key].orEmpty()
+                    if (old.length < 12) state[key] = old + action.substringAfter(":")
+                    state[ERROR] = ""
+                }
+                action == "dot" -> {
+                    val key = inputKey(state[FIELD] ?: "paid")
+                    val old = state[key].orEmpty()
+                    if (!old.contains('.') && old.length < 11) state[key] = if (old.isEmpty()) "0." else old + "."
+                    state[ERROR] = ""
+                }
+                action == "delete" -> {
+                    val key = inputKey(state[FIELD] ?: "paid")
+                    state[key] = state[key].orEmpty().dropLast(1); state[ERROR] = ""
+                }
+                action == "save" && failure == null -> {
+                    state[MODE] = "summary"; state[PAID] = ""; state[PRICE] = ""
+                    state[REMAINING] = ""; state[ODOMETER] = ""; state[ERROR] = ""
+                }
+                action == "save" -> state[ERROR] = failure
+            }
+        }
+        if (large) FuelTrackerLargeWidget().update(context, glanceId)
+        else FuelTrackerSmallWidget().update(context, glanceId)
+    }
 }
 
-private fun buildSnapshot(
-    vehicle: com.fueltracker.data.Vehicle,
-    records: List<com.fueltracker.data.FuelRecord>
-): FuelWidgetSnapshot {
+private fun inputKey(field: String) = when (field) {
+    "price" -> PRICE
+    "remaining" -> REMAINING
+    "odometer" -> ODOMETER
+    else -> PAID
+}
+
+@Composable
+@androidx.glance.GlanceComposable
+private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences) {
+    val darkText = ColorProvider(Color(0xFF242522), Color(0xFFF0F0EC))
+    val secondary = ColorProvider(Color(0xFF777872), Color(0xFFAAA99F))
+    val surface = ColorProvider(Color(0xFFF0F0EC), Color(0xFF20211F))
+    val tile = ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27))
+    val accent = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
+    Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(22.dp).padding(if (large) 12.dp else 9.dp)) {
+        if (state[MODE] == "entry") {
+            EntryContent(large, state, darkText, secondary, tile, accent)
+        } else {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(GlanceModifier.defaultWeight()) {
+                    Text("随记油耗", style = TextStyle(color = darkText, fontSize = if (large) 14.sp else 12.sp, fontWeight = FontWeight.Bold))
+                    Text(data.vehicle + " · " + data.grade, maxLines = 1, style = TextStyle(color = secondary, fontSize = 9.sp))
+                }
+                Text("＋ 记油耗",
+                    modifier = GlanceModifier.background(accent).cornerRadius(14.dp)
+                        .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "open", LARGE to large)))
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                    style = TextStyle(color = ColorProvider(Color.White, Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+            }
+            Spacer(GlanceModifier.height(if (large) 12.dp else 5.dp))
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(GlanceModifier.defaultWeight()) {
+                    Text(data.latest, style = TextStyle(color = darkText, fontSize = if (large) 34.sp else 28.sp, fontWeight = FontWeight.Bold))
+                    Text("最近油耗 · L/100km", style = TextStyle(color = secondary, fontSize = 9.sp))
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(data.average, style = TextStyle(color = darkText, fontSize = if (large) 22.sp else 18.sp, fontWeight = FontWeight.Bold))
+                    Text("历史平均", style = TextStyle(color = secondary, fontSize = 9.sp))
+                }
+            }
+            Spacer(GlanceModifier.height(if (large) 12.dp else 5.dp))
+            Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(9.dp)) {
+                Stat("累计里程", data.distance, "km", darkText, secondary)
+                if (large) Stat("累计加油", data.volume, "L", darkText, secondary)
+                else Stat("累计支出", data.cost, "元", darkText, secondary)
+                if (!large) Stat("加油次数", data.count, "次", darkText, secondary)
+            }
+            if (large) {
+                Spacer(GlanceModifier.height(8.dp))
+                Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(9.dp)) {
+                    Stat("累计支出", data.cost, "元", darkText, secondary)
+                    Stat("加油次数", data.count, "次", darkText, secondary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@androidx.glance.GlanceComposable
+private fun Stat(label: String, value: String, unit: String, text: GlanceColorProvider, secondary: GlanceColorProvider) {
+    Column(GlanceModifier.defaultWeight()) {
+        Text(label, style = TextStyle(color = secondary, fontSize = 8.sp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(value, style = TextStyle(color = text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            Spacer(GlanceModifier.width(2.dp))
+            Text(unit, style = TextStyle(color = secondary, fontSize = 8.sp))
+        }
+    }
+}
+
+@Composable
+@androidx.glance.GlanceComposable
+private fun EntryContent(
+    large: Boolean, state: Preferences, text: GlanceColorProvider,
+    secondary: GlanceColorProvider, tile: GlanceColorProvider, accent: GlanceColorProvider
+) {
+    val field = state[FIELD] ?: "paid"
+    val fields = listOf(
+        Triple("paid", "实付金额", state[PAID].orEmpty()),
+        Triple("price", "加油单价", state[PRICE].orEmpty()),
+        Triple("remaining", "剩余油量", state[REMAINING].orEmpty()),
+        Triple("odometer", "当前公里数", state[ODOMETER].orEmpty())
+    )
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("记油耗", style = TextStyle(color = text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+        Spacer(GlanceModifier.defaultWeight())
+        Text("取消", modifier = GlanceModifier.clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "cancel", LARGE to large))).padding(4.dp), style = TextStyle(color = secondary, fontSize = 10.sp))
+        Text("保存", modifier = GlanceModifier.background(accent).cornerRadius(9.dp)
+            .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "save", LARGE to large)))
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+            style = TextStyle(color = ColorProvider(Color.White, Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+    }
+    Row(GlanceModifier.fillMaxWidth()) {
+        fields.forEach { item ->
+            Text(item.second,
+                modifier = GlanceModifier.defaultWeight().padding(end = 2.dp).background(if (field == item.first) accent else tile)
+                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to ("field:" + item.first), LARGE to large)))
+                    .padding(vertical = 5.dp),
+                style = TextStyle(color = if (field == item.first) ColorProvider(Color.White, Color(0xFF20211F)) else secondary, fontSize = if (large) 9.sp else 7.sp))
+        }
+    }
+    val selected = fields.first { it.first == field }
+    Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(8.dp).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(selected.second, style = TextStyle(color = secondary, fontSize = 9.sp))
+        Spacer(GlanceModifier.width(8.dp))
+        Text(selected.third.ifBlank { "点击数字输入" }, style = TextStyle(color = text, fontSize = if (large) 17.sp else 13.sp, fontWeight = FontWeight.Bold))
+    }
+    Spacer(GlanceModifier.height(3.dp))
+    val keys = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "⌫"))
+    keys.forEach { row ->
+        Row(GlanceModifier.fillMaxWidth()) {
+            row.forEach { key ->
+                val action = when (key) { "." -> "dot"; "⌫" -> "delete"; else -> "digit:" + key }
+                Text(key, modifier = GlanceModifier.defaultWeight().padding(2.dp).background(tile).cornerRadius(6.dp)
+                    .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to action, LARGE to large)))
+                    .padding(vertical = if (large) 6.dp else 3.dp),
+                    style = TextStyle(color = text, fontSize = if (large) 14.sp else 11.sp, fontWeight = FontWeight.Medium))
+            }
+        }
+    }
+    state[ERROR]?.takeIf { it.isNotBlank() }?.let {
+        Text(it, maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFFB3261E), Color(0xFFFF8A80)), fontSize = 8.sp))
+    }
+}
+
+private suspend fun loadSnapshot(context: Context): Snapshot {
+    val db = AppDatabase.getInstance(context)
+    val vehicles = db.vehicleDao().getAllVehicles()
+    val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+        ?: return emptySnapshot("尚未添加车辆")
+    return buildSnapshot(vehicle, db.fuelDao().getRecordsByVehicleId(vehicle.id))
+}
+private fun observeSnapshot(context: Context): Flow<Snapshot> {
+    val db = AppDatabase.getInstance(context)
+    return db.vehicleDao().observeAllVehicles().flatMapLatest { vehicles ->
+        val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+        if (vehicle == null) flowOf(emptySnapshot("尚未添加车辆"))
+        else db.fuelDao().observeRecords(vehicle.id).map { buildSnapshot(vehicle, it) }
+    }
+}
+private fun buildSnapshot(vehicle: Vehicle, records: List<FuelRecord>): Snapshot {
     val results = FuelCalculator.calculateAll(records, vehicle)
-    val latest = results
-        .filter { FuelCalculator.isTrendUsable(it) }
-        .maxByOrNull { it.endTimestamp }
+    val latest = results.filter { FuelCalculator.isTrendUsable(it) }.maxByOrNull { it.endTimestamp }
     val summary = FuelCalculator.calculateSummary(records, vehicle)
-
     val refuels = records.filter { !it.isInitialRecord && it.volume > 0.0 }
-    val totalVolume = refuels.sumOf { it.volume }
-    val totalCost = refuels.sumOf { it.actualPaidAmount }
-
-    return FuelWidgetSnapshot(
-        vehicleName = listOf(vehicle.brand, vehicle.series, vehicle.model)
-            .filter { it.isNotBlank() }
-            .joinToString(" ")
-            .ifBlank { "当前车辆" },
-        latestConsumption = latest?.consumption?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
-        averageConsumption = (summary.robustAverageConsumption ?: summary.averageConsumption)
-            ?.takeIf { it.isFinite() && it > 0.0 }
-            ?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
-        totalDistance = summary.totalDistance.takeIf { it > 0.0 }
-            ?.let { String.format(Locale.getDefault(), "%.0f", it) } ?: "--",
-        totalVolume = totalVolume.takeIf { it > 0.0 }
-            ?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
-        totalCost = totalCost.takeIf { it > 0.0 }
-            ?.let { String.format(Locale.getDefault(), "%.0f", it) } ?: "--",
-        refuelCount = refuels.size.toString()
+    return Snapshot(
+        listOf(vehicle.brand, vehicle.series, vehicle.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "当前车辆" },
+        vehicle.fuelGrade,
+        latest?.consumption?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
+        (summary.robustAverageConsumption ?: summary.averageConsumption)?.takeIf { it.isFinite() && it > 0.0 }?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
+        summary.totalDistance.takeIf { it > 0.0 }?.let { String.format(Locale.getDefault(), "%.0f", it) } ?: "--",
+        refuels.sumOf { it.volume }.takeIf { it > 0.0 }?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
+        refuels.sumOf { it.actualPaidAmount }.takeIf { it > 0.0 }?.let { String.format(Locale.getDefault(), "%.0f", it) } ?: "--",
+        refuels.size.toString()
     )
 }
-
-@androidx.glance.GlanceComposable
-@androidx.compose.runtime.Composable
-private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
-    val context = LocalContext.current
-    val expanded = LocalSize.current.height >= 190.dp
-    val textColor = ColorProvider(Color(0xFF242522), Color(0xFFF0F0EC))
-    val secondaryColor = ColorProvider(Color(0xFF777872), Color(0xFFAAA99F))
-    val surfaceColor = ColorProvider(Color(0xFFF0F0EC), Color(0xFF20211F))
-    val buttonColor = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
-
-    if (!expanded) {
-        // 2×2：用紧凑的三段式布局填满高度，避免只显示主油耗和一个按钮。
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(surfaceColor)
-                .cornerRadius(24.dp)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "随记油耗",
-                    style = TextStyle(color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                )
-                Spacer(GlanceModifier.width(6.dp))
-                Text(
-                    text = snapshot.vehicleName,
-                    maxLines = 1,
-                    style = TextStyle(color = secondaryColor, fontSize = 10.sp)
-                )
-                Spacer(GlanceModifier.defaultWeight())
-                Text(
-                    text = "＋ 加油",
-                    modifier = GlanceModifier
-                        .background(buttonColor)
-                        .cornerRadius(14.dp)
-                        .clickable(actionStartActivity(Intent(context, QuickFuelEntryActivity::class.java)))
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                    style = TextStyle(
-                        color = ColorProvider(Color(0xFFFFFFFF), Color(0xFF20211F)),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-
-            Spacer(GlanceModifier.height(5.dp))
-
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = GlanceModifier.defaultWeight()) {
-                    Text(
-                        text = snapshot.latestConsumption,
-                        style = TextStyle(color = textColor, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "最近油耗 · L/100km",
-                        style = TextStyle(color = secondaryColor, fontSize = 9.sp)
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = snapshot.averageConsumption,
-                        style = TextStyle(color = textColor, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "历史平均",
-                        style = TextStyle(color = secondaryColor, fontSize = 9.sp)
-                    )
-                }
-            }
-
-            Spacer(GlanceModifier.height(5.dp))
-
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .background(ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27)))
-                    .cornerRadius(12.dp)
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CompactWidgetMetric("累计里程", snapshot.totalDistance, "km", textColor, secondaryColor, GlanceModifier.defaultWeight())
-                CompactWidgetMetric("累计支出", snapshot.totalCost, "元", textColor, secondaryColor, GlanceModifier.defaultWeight())
-                CompactWidgetMetric("加油次数", snapshot.refuelCount, "次", textColor, secondaryColor, GlanceModifier.defaultWeight())
-            }
-        }
-    } else {
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(surfaceColor)
-                .cornerRadius(24.dp)
-                .padding(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "随记油耗",
-                    style = TextStyle(color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                )
-                Spacer(GlanceModifier.width(7.dp))
-                Text(
-                    text = snapshot.vehicleName,
-                    maxLines = 1,
-                    style = TextStyle(color = secondaryColor, fontSize = 11.sp)
-                )
-                Spacer(GlanceModifier.defaultWeight())
-                Text(
-                    text = "＋ 加油",
-                    modifier = GlanceModifier
-                        .background(buttonColor)
-                        .cornerRadius(16.dp)
-                        .clickable(actionStartActivity(Intent(context, QuickFuelEntryActivity::class.java)))
-                        .padding(horizontal = 11.dp, vertical = 5.dp),
-                    style = TextStyle(
-                        color = ColorProvider(Color(0xFFFFFFFF), Color(0xFF20211F)),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-
-            Spacer(GlanceModifier.height(12.dp))
-
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = GlanceModifier.defaultWeight()) {
-                    Text(
-                        text = snapshot.latestConsumption,
-                        style = TextStyle(color = textColor, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "最近有效油耗 · L/100km",
-                        style = TextStyle(color = secondaryColor, fontSize = 10.sp)
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = snapshot.averageConsumption,
-                        style = TextStyle(color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "历史平均",
-                        style = TextStyle(color = secondaryColor, fontSize = 10.sp)
-                    )
-                }
-            }
-
-            Spacer(GlanceModifier.height(15.dp))
-
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .background(ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27)))
-                    .cornerRadius(14.dp)
-                    .padding(horizontal = 12.dp, vertical = 11.dp)
-            ) {
-                WidgetMetric("累计里程", snapshot.totalDistance, "km", textColor, secondaryColor, GlanceModifier.defaultWeight())
-                WidgetMetric("累计加油", snapshot.totalVolume, "L", textColor, secondaryColor, GlanceModifier.defaultWeight())
-            }
-
-            Spacer(GlanceModifier.height(10.dp))
-
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .background(ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27)))
-                    .cornerRadius(14.dp)
-                    .padding(horizontal = 12.dp, vertical = 11.dp)
-            ) {
-                WidgetMetric("累计支出", snapshot.totalCost, "元", textColor, secondaryColor, GlanceModifier.defaultWeight())
-                WidgetMetric("加油次数", snapshot.refuelCount, "次", textColor, secondaryColor, GlanceModifier.defaultWeight())
-            }
-        }
-    }
-}
-
-@androidx.glance.GlanceComposable
-@androidx.compose.runtime.Composable
-private fun CompactWidgetMetric(
-    label: String,
-    value: String,
-    unit: String,
-    textColor: GlanceColorProvider,
-    secondaryColor: GlanceColorProvider,
-    modifier: GlanceModifier
-) {
-    Column(modifier = modifier) {
-        Text(text = label, style = TextStyle(color = secondaryColor, fontSize = 8.sp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = value, style = TextStyle(color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-            Spacer(GlanceModifier.width(2.dp))
-            Text(text = unit, style = TextStyle(color = secondaryColor, fontSize = 8.sp))
-        }
-    }
-}
-
-@androidx.glance.GlanceComposable
-@androidx.compose.runtime.Composable
-private fun WidgetMetric(
-    label: String,
-    value: String,
-    unit: String,
-    textColor: GlanceColorProvider,
-    secondaryColor: GlanceColorProvider,
-    modifier: GlanceModifier
-) {
-    Column(modifier = modifier) {
-        Text(text = label, style = TextStyle(color = secondaryColor, fontSize = 10.sp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = value, style = TextStyle(color = textColor, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-            Spacer(GlanceModifier.width(3.dp))
-            Text(text = unit, style = TextStyle(color = secondaryColor, fontSize = 9.sp))
-        }
-    }
-}
+private fun emptySnapshot(vehicle: String) = Snapshot(vehicle, "", "--", "--", "--", "--", "--", "--")
