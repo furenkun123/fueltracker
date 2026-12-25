@@ -189,8 +189,9 @@ private fun inputKey(field: String) = when (field) {
 private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences) {
     val darkText = ColorProvider(Color(0xFF2C2C2C), Color(0xFFE6E6E6))
     val secondary = ColorProvider(Color(0xFF626269), Color(0xFFB0B0B5))
-    val surface = ColorProvider(Color(0xFFEFEFF2), Color(0xFF121212))
-    val tile = ColorProvider(Color(0xFFE5E5EA), Color(0xFF2C2C2C))
+    // Glance/RemoteViews cannot blur launcher wallpaper; use translucent glass tints.
+    val surface = ColorProvider(Color(0xD9F4F4F7), Color(0xD9121218))
+    val tile = ColorProvider(Color(0xAEE5E5EA), Color(0xA82C2C32))
     val accent = ColorProvider(Color(0xFF1677FF), Color(0xFF4096FF))
     Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(22.dp).padding(if (large) 12.dp else 9.dp)) {
         if (state[MODE] == "__legacy_entry_disabled__") {
