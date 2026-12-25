@@ -9,7 +9,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartActivity
 import android.content.Intent
 import androidx.glance.LocalContext
 import androidx.glance.appwidget.cornerRadius
@@ -27,6 +27,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.color.ColorProvider
+import androidx.glance.unit.ColorProvider as GlanceColorProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -114,10 +115,10 @@ private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
 private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
     val context = LocalContext.current
     val expanded = LocalSize.current.height >= 190.dp
-    val textColor = ColorProvider(Color(0xFF242522))
-    val secondaryColor = ColorProvider(Color(0xFF777872))
-    val surfaceColor = ColorProvider(Color(0xFFF0F0EC))
-    val buttonColor = ColorProvider(Color(0xFF30312E))
+    val textColor = ColorProvider(Color(0xFF242522), Color(0xFF242522))
+    val secondaryColor = ColorProvider(Color(0xFF777872), Color(0xFFAAA99F))
+    val surfaceColor = ColorProvider(Color(0xFFF0F0EC), Color(0xFF20211F))
+    val buttonColor = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
 
     Column(
         modifier = GlanceModifier
@@ -196,7 +197,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
                     .cornerRadius(18.dp)
                     .clickable(actionStartActivity(Intent(context, QuickFuelEntryActivity::class.java)))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
-                style = TextStyle(color = ColorProvider(Color(0xFFFFFFFF)), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                style = TextStyle(color = ColorProvider(Color(0xFFFFFFFF), Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             )
         }
     }
@@ -208,8 +209,8 @@ private fun WidgetMetric(
     label: String,
     value: String,
     unit: String,
-    textColor: ColorProvider,
-    secondaryColor: ColorProvider,
+    textColor: GlanceColorProvider,
+    secondaryColor: GlanceColorProvider,
     modifier: GlanceModifier
 ) {
     Column(modifier = modifier) {
