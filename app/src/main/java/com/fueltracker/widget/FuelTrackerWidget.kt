@@ -2,6 +2,7 @@ package com.fueltracker.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
@@ -42,6 +43,10 @@ import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
 import com.fueltracker.util.FuelCalculator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -79,9 +84,10 @@ open class FuelWidgetBase(private val large: Boolean) : GlanceAppWidget() {
             android.util.Log.e("FuelTrackerWidget", "load snapshot failed", e)
             emptySnapshot("暂时无法读取数据")
         }
-        // 只读取一次快照；不订阅 Room Flow，避免数据库变化时被动唤醒组件进程。
+        val flow = observeSnapshot(context)
         provideContent {
-            FuelWidgetContent(first, large, currentState<Preferences>())
+            val data = flow.collectAsState(initial = first).value
+            FuelWidgetContent(data, large, currentState<Preferences>())
         }
     }
 }
@@ -303,6 +309,15 @@ private suspend fun loadSnapshot(context: Context): Snapshot {
     val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
         ?: return emptySnapshot("尚未添加车辆")
     return buildSnapshot(vehicle, db.fuelDao().getRecordsByVehicleId(vehicle.id))
+}
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+private fun observeSnapshot(context: Context): Flow<Snapshot> {
+    val db = AppDatabase.getInstance(context)
+    return db.vehicleDao().observeAllVehicles().flatMapLatest { vehicles ->
+        val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+        if (vehicle == null) flowOf(emptySnapshot("尚未添加车辆"))
+        else db.fuelDao().observeRecords(vehicle.id).map { buildSnapshot(vehicle, it) }
+    }
 }
 private fun buildSnapshot(vehicle: Vehicle, records: List<FuelRecord>): Snapshot {
     val results = FuelCalculator.calculateAll(records, vehicle)
