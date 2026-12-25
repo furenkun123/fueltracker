@@ -10,12 +10,12 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionRunCallback
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
@@ -215,10 +215,10 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
             }
             Spacer(GlanceModifier.height(if (large) 12.dp else 5.dp))
             Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(9.dp)) {
-                Stat("累计里程", data.distance, "km", darkText, secondary)
-                if (large) Stat("累计加油", data.volume, "L", darkText, secondary)
-                else Stat("累计支出", data.cost, "元", darkText, secondary)
-                if (!large) Stat("加油次数", data.count, "次", darkText, secondary)
+                Stat("累计里程", data.distance, "km", darkText, secondary, GlanceModifier.defaultWeight())
+                if (large) Stat("累计加油", data.volume, "L", darkText, secondary, GlanceModifier.defaultWeight())
+                else Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
+                if (!large) Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
             }
             if (large) {
                 Spacer(GlanceModifier.height(8.dp))
@@ -233,8 +233,8 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
 
 @Composable
 @androidx.glance.GlanceComposable
-private fun Stat(label: String, value: String, unit: String, text: GlanceColorProvider, secondary: GlanceColorProvider) {
-    Column(GlanceModifier.defaultWeight()) {
+private fun Stat(label: String, value: String, unit: String, text: GlanceColorProvider, secondary: GlanceColorProvider, modifier: GlanceModifier) {
+    Column(modifier) {
         Text(label, style = TextStyle(color = secondary, fontSize = 8.sp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(value, style = TextStyle(color = text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
