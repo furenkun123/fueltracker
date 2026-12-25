@@ -327,7 +327,7 @@ private fun buildSnapshot(vehicle: Vehicle, records: List<FuelRecord>): Snapshot
     val summary = FuelCalculator.calculateSummary(records, vehicle)
     val refuels = records.filter { !it.isInitialRecord && it.volume > 0.0 }
     return Snapshot(
-        listOf(vehicle.brand, vehicle.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "当前车辆" },
+        listOf(vehicle.brand, vehicle.series).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "当前车辆" },
         vehicle.fuelGrade,
         latest?.consumption?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
         (summary.robustAverageConsumption ?: summary.averageConsumption)?.takeIf { it.isFinite() && it > 0.0 }?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
