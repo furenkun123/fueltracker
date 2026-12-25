@@ -189,7 +189,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
     val accent = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
     Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(22.dp).padding(if (large) 12.dp else 9.dp)) {
         if (state[MODE] == "entry") {
-            EntryContent(large, state, darkText, secondary, tile, accent)
+            EntryContent(data, large, state, darkText, secondary, tile, accent)
         } else {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
@@ -247,7 +247,7 @@ private fun Stat(label: String, value: String, unit: String, text: GlanceColorPr
 @Composable
 @androidx.glance.GlanceComposable
 private fun EntryContent(
-    large: Boolean, state: Preferences, text: GlanceColorProvider,
+    data: Snapshot, large: Boolean, state: Preferences, text: GlanceColorProvider,
     secondary: GlanceColorProvider, tile: GlanceColorProvider, accent: GlanceColorProvider
 ) {
     val field = state[FIELD] ?: "paid"
@@ -266,6 +266,7 @@ private fun EntryContent(
             .padding(horizontal = 9.dp, vertical = 4.dp),
             style = TextStyle(color = ColorProvider(Color.White, Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
     }
+    Text(data.vehicle + " · " + data.grade, maxLines = 1, style = TextStyle(color = secondary, fontSize = 8.sp))
     Row(GlanceModifier.fillMaxWidth()) {
         fields.forEach { item ->
             Text(item.second,
