@@ -131,6 +131,8 @@ class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback
                         unitPrice = price, remainingFuel = remaining
                     ))
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 failure = e.message ?: "保存失败"
             }
