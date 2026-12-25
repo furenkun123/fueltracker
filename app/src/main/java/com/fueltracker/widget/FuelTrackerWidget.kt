@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -50,6 +49,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import java.util.Locale
 
 private val MODE = stringPreferencesKey("fuel_widget_mode")
@@ -76,7 +76,7 @@ open class FuelWidgetBase(private val large: Boolean) : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val first = try {
-            withTimeoutOrNull(10_000L) { withContext(Dispatchers.IO) { loadSnapshot(context) } }
+            withTimeoutOrNull(10.seconds) { withContext(Dispatchers.IO) { loadSnapshot(context) } }
                 ?: emptySnapshot("数据加载超时")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -196,7 +196,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
                     Text("随记油耗", style = TextStyle(color = darkText, fontSize = if (large) 14.sp else 12.sp, fontWeight = FontWeight.Bold))
-                    Text(data.vehicle + " · " + data.grade, maxLines = 1, style = TextStyle(color = secondary, fontSize = 9.sp))
+                    Text("${data.vehicle} · ${data.grade}", maxLines = 1, style = TextStyle(color = secondary, fontSize = 9.sp))
                 }
                 Text("＋ 记油耗",
                     modifier = GlanceModifier.background(accent).cornerRadius(14.dp)
@@ -225,8 +225,8 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
             if (large) {
                 Spacer(GlanceModifier.height(8.dp))
                 Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(9.dp)) {
-                    Stat("累计支出", data.cost, "元", darkText, secondary)
-                    Stat("加油次数", data.count, "次", darkText, secondary)
+                    Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
+                    Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
                 }
             }
         }
@@ -273,7 +273,7 @@ private fun EntryContent(
         fields.forEach { item ->
             Text(item.second,
                 modifier = GlanceModifier.defaultWeight().padding(end = 2.dp).background(if (field == item.first) accent else tile)
-                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to ("field:" + item.first), LARGE to large)))
+                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to ("field:${item.first}"), LARGE to large)))
                     .padding(vertical = 5.dp),
                 style = TextStyle(color = if (field == item.first) ColorProvider(Color.White, Color(0xFF20211F)) else secondary, fontSize = if (large) 9.sp else 7.sp))
         }
@@ -289,7 +289,7 @@ private fun EntryContent(
     keys.forEach { row ->
         Row(GlanceModifier.fillMaxWidth()) {
             row.forEach { key ->
-                val action = when (key) { "." -> "dot"; "⌫" -> "delete"; else -> "digit:" + key }
+                val action = when (key) { "." -> "dot"; "⌫" -> "delete"; else -> "digit:$key" }
                 Text(key, modifier = GlanceModifier.defaultWeight().padding(2.dp).background(tile).cornerRadius(6.dp)
                     .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to action, LARGE to large)))
                     .padding(vertical = if (large) 6.dp else 3.dp),
@@ -309,6 +309,7 @@ private suspend fun loadSnapshot(context: Context): Snapshot {
         ?: return emptySnapshot("尚未添加车辆")
     return buildSnapshot(vehicle, db.fuelDao().getRecordsByVehicleId(vehicle.id))
 }
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 private fun observeSnapshot(context: Context): Flow<Snapshot> {
     val db = AppDatabase.getInstance(context)
     return db.vehicleDao().observeAllVehicles().flatMapLatest { vehicles ->
