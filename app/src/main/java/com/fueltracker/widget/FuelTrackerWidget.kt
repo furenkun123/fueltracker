@@ -208,15 +208,19 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                     style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
             Spacer(GlanceModifier.defaultWeight())
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(GlanceModifier.defaultWeight()) {
-                    Text(data.latest, style = TextStyle(color = darkText, fontSize = if (large) 34.sp else 28.sp, fontWeight = FontWeight.Bold))
-                    Text("最近油耗 · L/100km", style = TextStyle(color = secondary, fontSize = 9.sp))
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(data.average, style = TextStyle(color = darkText, fontSize = if (large) 22.sp else 18.sp, fontWeight = FontWeight.Bold))
-                    Text("历史平均", style = TextStyle(color = secondary, fontSize = 9.sp))
-                }
+            Column(
+                modifier = GlanceModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    data.average,
+                    style = TextStyle(
+                        color = darkText,
+                        fontSize = if (large) 38.sp else 32.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                Text("平均油耗 · L/100km", style = TextStyle(color = secondary, fontSize = 9.sp))
             }
             Spacer(GlanceModifier.defaultWeight())
             Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(if (large) 12.dp else 9.dp)) {
