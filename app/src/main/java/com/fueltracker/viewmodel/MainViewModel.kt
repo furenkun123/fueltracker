@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.glance.appwidget.updateAll
 import androidx.room.withTransaction
 import com.fueltracker.AppScreen
 import com.fueltracker.data.AppDatabase
@@ -22,6 +23,7 @@ import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.theme.VehicleCoverPreferences
 import com.fueltracker.ui.theme.BottomBarPreferences
+import com.fueltracker.widget.FuelTrackerWidget
 import com.fueltracker.util.BackupManager
 import com.fueltracker.util.ExpenseRange
 import kotlinx.coroutines.CancellationException
@@ -58,6 +60,16 @@ class MainViewModel(
     companion object {
         private const val TAG = "MainViewModel"
         private const val STOP_TIMEOUT = 5_000L
+    }
+
+    private fun refreshFuelWidget() {
+        viewModelScope.launch {
+            runCatching {
+                FuelTrackerWidget().updateAll(getApplication<Application>())
+            }.onFailure { error ->
+                Log.w(TAG, "refreshFuelWidget failed", error)
+            }
+        }
     }
 
     private val _currentVehicleOverride = MutableStateFlow<Vehicle?>(null)
@@ -638,6 +650,7 @@ class MainViewModel(
                 Log.e(TAG, "addVehicle failed", e)
                 Result.failure(e)
             }
+            if (result.isSuccess) refreshFuelWidget()
             onComplete(result)
         }
     }
@@ -654,6 +667,7 @@ class MainViewModel(
                 _currentVehicleOverride.value = actual.copy(isCurrent = true)
                 vehicleDao.setCurrentVehicle(actual.id)
                 if (vehicleDao.getVehicleById(actual.id)?.isCurrent == true) _currentVehicleOverride.value = null
+                refreshFuelWidget()
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {
                 Log.e(TAG, "setCurrentVehicle failed", e)
@@ -751,6 +765,7 @@ class MainViewModel(
                 Result.failure(e)
             }
 
+            if (result.isSuccess) refreshFuelWidget()
             onComplete(result)
         }
     }
@@ -774,6 +789,7 @@ class MainViewModel(
                     vehicle.id
                 )
                 if (wasCurrent) _currentVehicleOverride.value = next?.copy(isCurrent = true)
+                refreshFuelWidget()
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {
                 Log.e(TAG, "deleteVehicle failed", e)
@@ -805,6 +821,7 @@ class MainViewModel(
                 Log.e(TAG, "addFuelRecord failed", e)
                 Result.failure(e)
             }
+            if (result.isSuccess) refreshFuelWidget()
             onComplete(result)
         }
     }
@@ -866,6 +883,7 @@ class MainViewModel(
                 Log.e(TAG, "updateFuelRecord failed", e)
                 Result.failure(e)
             }
+            if (result.isSuccess) refreshFuelWidget()
             onComplete(result)
         }
     }
@@ -896,6 +914,7 @@ class MainViewModel(
                 Result.failure(e)
             }
 
+            if (result.isSuccess) refreshFuelWidget()
             onComplete(result)
         }
     }
