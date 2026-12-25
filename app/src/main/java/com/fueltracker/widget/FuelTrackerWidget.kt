@@ -193,7 +193,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
     val tile = ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27))
     val accent = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
     Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(22.dp).padding(if (large) 12.dp else 9.dp)) {
-        if (state[MODE] == "entry") {
+        if (state[MODE] == "__legacy_entry_disabled__") {
             EntryContent(data, large, state, darkText, secondary, tile, accent)
         } else {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
