@@ -102,6 +102,13 @@ class FuelTrackerLargeWidgetReceiver : GlanceAppWidgetReceiver() {
 class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val action = parameters[ACTION] ?: return
+        if (action == "open") {
+            context.startActivity(
+                android.content.Intent(context, com.fueltracker.widget.FuelEntryActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            return
+        }
         val large = parameters[LARGE] ?: false
         var failure: String? = null
 
@@ -140,10 +147,6 @@ class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback
 
         updateAppWidgetState(context, glanceId) { state ->
             when {
-                action == "open" -> {
-                    state[MODE] = "entry"; state[FIELD] = "paid"; state[ERROR] = ""
-                    state[PAID] = ""; state[PRICE] = ""; state[REMAINING] = ""; state[ODOMETER] = ""
-                }
                 action == "cancel" -> { state[MODE] = "summary"; state[ERROR] = "" }
                 action.startsWith("field:") -> { state[FIELD] = action.substringAfter(":"); state[ERROR] = "" }
                 action.startsWith("digit:") -> {
