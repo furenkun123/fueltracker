@@ -134,7 +134,7 @@ private fun FuelEntryScreen(
                 Column(Modifier.weight(1f)) {
                     BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF242522)))
                     BasicText(
-                        vehicle?.let { listOf(it.brand, it.model).filter(String::isNotBlank).joinToString(" ") }
+                        vehicle?.let { listOf(it.brand, it.series).filter(String::isNotBlank).joinToString(" ") }
                             ?: if (loading) "正在读取车辆…" else "尚未添加车辆",
                         style = TextStyle(fontSize = 11.sp, color = Color(0xFF777872))
                     )
@@ -148,12 +148,12 @@ private fun FuelEntryScreen(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(if (remainingUnitPercent) "剩余油量（%）" else "剩余油量（L）", modifier = Modifier.weight(1f), style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
+                        BasicText("剩余油量", modifier = Modifier.weight(1f), maxLines = 1, softWrap = false, style = TextStyle(fontSize = 11.sp, color = Color(0xFF777872)))
                         BasicText("已加满", modifier = Modifier.background(Color(0xFFE3E9E0), RoundedCornerShape(7.dp)).clickable {
                             val capacity = vehicle?.tankCapacity ?: 0.0
                             if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
                             else error = "当前车辆未设置有效油箱容量"
-                        }.padding(horizontal = 7.dp, vertical = 5.dp), style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium))
+                        }.padding(horizontal = 5.dp, vertical = 5.dp), style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium))
                         BasicText(if (remainingUnitPercent) "L" else "%", modifier = Modifier.background(Color(0xFFE9EAE4), RoundedCornerShape(7.dp)).clickable {
                             val capacity = vehicle?.tankCapacity ?: 0.0
                             if (capacity > 0.0) {
