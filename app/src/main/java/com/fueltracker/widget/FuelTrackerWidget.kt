@@ -187,11 +187,11 @@ private fun inputKey(field: String) = when (field) {
 @Composable
 @androidx.glance.GlanceComposable
 private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences) {
-    val darkText = ColorProvider(Color(0xFF242522), Color(0xFFF0F0EC))
-    val secondary = ColorProvider(Color(0xFF777872), Color(0xFFAAA99F))
-    val surface = ColorProvider(Color(0xFFF0F0EC), Color(0xFF20211F))
-    val tile = ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27))
-    val accent = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
+    val darkText = ColorProvider(Color(0xFF2C2C2C), Color(0xFFE6E6E6))
+    val secondary = ColorProvider(Color(0xFF626269), Color(0xFFB0B0B5))
+    val surface = ColorProvider(Color(0xFFEFEFF2), Color(0xFF121212))
+    val tile = ColorProvider(Color(0xFFE5E5EA), Color(0xFF2C2C2C))
+    val accent = ColorProvider(Color(0xFF1677FF), Color(0xFF4096FF))
     Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(22.dp).padding(if (large) 12.dp else 9.dp)) {
         if (state[MODE] == "__legacy_entry_disabled__") {
             EntryContent(data, large, state, darkText, secondary, tile, accent)
@@ -205,7 +205,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                     modifier = GlanceModifier.background(accent).cornerRadius(14.dp)
                         .clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "open", LARGE to large)))
                         .padding(horizontal = 9.dp, vertical = 5.dp),
-                    style = TextStyle(color = ColorProvider(Color.White, Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+                    style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
             Spacer(GlanceModifier.height(if (large) 12.dp else 5.dp))
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -301,7 +301,7 @@ private fun EntryContent(
         }
     }
     state[ERROR]?.takeIf { it.isNotBlank() }?.let {
-        Text(it, maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFFB3261E), Color(0xFFFF8A80)), fontSize = 8.sp))
+        Text(it, maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFFFF3B30), Color(0xFFFF453A)), fontSize = 8.sp))
     }
 }
 
