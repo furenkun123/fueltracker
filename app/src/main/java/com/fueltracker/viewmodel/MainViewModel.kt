@@ -105,6 +105,15 @@ class MainViewModel(
             }
         }
 
+        // 持续观察车辆数据变化，覆盖新增、编辑、切换及备份恢复等入口。
+        // 系统定时刷新仍保持关闭；仅在 Room 数据变化时刷新桌面组件。
+        viewModelScope.launch {
+            vehicleDao.observeAllVehicles()
+                .distinctUntilChanged()
+                .collect {
+                    refreshFuelWidget()
+                }
+        }
     }
 
     // =========================================================
