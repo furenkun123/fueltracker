@@ -59,6 +59,7 @@ class FuelTrackerWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        android.util.Log.d("FuelTrackerWidget", "provideGlance START id=$id")
         // 数据读取必须有边界：Glance 在内容生成前失败时会一直显示 initialLayout。
         // 数据库首次打开、迁移或统计计算异常时，使用可见错误状态代替无限加载。
         val snapshot = try {
@@ -66,10 +67,13 @@ class FuelTrackerWidget : GlanceAppWidget() {
                 withContext(Dispatchers.IO) {
                     loadSnapshot(context)
                 }
-            } ?: FuelWidgetSnapshot(
+            } ?: run {
+                android.util.Log.w("FuelTrackerWidget", "数据加载超时 id=$id")
+                FuelWidgetSnapshot(
                 "数据加载超时",
                 "--", "--", "--", "--", "--", "--"
-            )
+                )
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -80,9 +84,11 @@ class FuelTrackerWidget : GlanceAppWidget() {
             )
         }
 
+        android.util.Log.d("FuelTrackerWidget", "provideGlance DATA_READY id=$id vehicle=${snapshot.vehicleName} latest=${snapshot.latestConsumption}")
         provideContent {
             FuelTrackerWidgetContent(snapshot)
         }
+        android.util.Log.d("FuelTrackerWidget", "provideGlance CONTENT_PROVIDED id=$id")
     }
 }
 
@@ -94,6 +100,7 @@ private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
     val database = AppDatabase.getInstance(context)
     val vehicles = database.vehicleDao().getAllVehicles()
     val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+    android.util.Log.d("FuelTrackerWidget", "loadSnapshot vehicles=${vehicles.size} currentId=${vehicle?.id}")
 
     if (vehicle == null) {
         return FuelWidgetSnapshot("尚未添加车辆", "--", "--", "--", "--", "--", "--")
