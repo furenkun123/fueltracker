@@ -161,29 +161,10 @@ private fun FuelEntryScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
-                            BasicText(
-                                if (remainingUnitPercent) "%" else "L",
-                                modifier = Modifier
-                                    .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
-                                    .clickable {
-                                        val capacity = vehicle?.tankCapacity ?: 0.0
-                                        if (capacity > 0.0) {
-                                            val current = remaining.toDoubleOrNull()
-                                            remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
-                                            remainingUnitPercent = !remainingUnitPercent
-                                            error = ""
-                                        } else error = "当前车辆未设置有效油箱容量"
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                                style = TextStyle(fontSize = 11.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-                            )
-                        }
+                        BasicText(
+                            if (remainingUnitPercent) "剩余油量（%）" else "剩余油量（L）",
+                            style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth().height(40.dp)
                                 .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
@@ -215,6 +196,20 @@ private fun FuelEntryScreen(
                                 }.padding(horizontal = 7.dp, vertical = 4.dp),
                                 maxLines = 1, softWrap = false,
                                 style = TextStyle(fontSize = 10.sp, color = if (isFullSelected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            )
+                            BasicText(
+                                if (remainingUnitPercent) "L" else "%",
+                                modifier = Modifier.background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp)).clickable {
+                                    val capacity = vehicle?.tankCapacity ?: 0.0
+                                    if (capacity > 0.0) {
+                                        val current = remaining.toDoubleOrNull()
+                                        remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
+                                        remainingUnitPercent = !remainingUnitPercent
+                                        error = ""
+                                    } else error = "当前车辆未设置有效油箱容量"
+                                }.padding(horizontal = 7.dp, vertical = 4.dp),
+                                maxLines = 1, softWrap = false,
+                                style = TextStyle(fontSize = 10.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                             )
                         }
                     }
