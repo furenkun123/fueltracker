@@ -24,13 +24,12 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.DpSize
-import androidx.glance.unit.dp
-import androidx.glance.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.provideContent
 import com.fueltracker.data.AppDatabase
-import com.fueltracker.data.FuelRecord
-import com.fueltracker.data.Vehicle
 import com.fueltracker.util.FuelCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -112,7 +111,7 @@ private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
 @androidx.compose.runtime.Composable
 private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
     val expanded = LocalSize.current.height >= 190.dp
-    val textColor = ColorProvider(androidx.glance.unit.Color(0xFF242522))
+    val textColor = ColorProvider(Color(0xFF242522))
     val secondaryColor = ColorProvider(androidx.glance.unit.Color(0xFF777872))
     val surfaceColor = ColorProvider(androidx.glance.unit.Color(0xFFF0F0EC))
     val buttonColor = ColorProvider(androidx.glance.unit.Color(0xFF30312E))
