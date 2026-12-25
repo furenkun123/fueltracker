@@ -161,7 +161,29 @@ private fun FuelEntryScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
+                            BasicText(
+                                if (remainingUnitPercent) "%" else "L",
+                                modifier = Modifier
+                                    .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        val capacity = vehicle?.tankCapacity ?: 0.0
+                                        if (capacity > 0.0) {
+                                            val current = remaining.toDoubleOrNull()
+                                            remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
+                                            remainingUnitPercent = !remainingUnitPercent
+                                            error = ""
+                                        } else error = "当前车辆未设置有效油箱容量"
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = TextStyle(fontSize = 11.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().height(40.dp)
                                 .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
@@ -180,7 +202,7 @@ private fun FuelEntryScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface),
                                 decorationBox = { inner ->
-                                    if (remaining.isEmpty()) BasicText("数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp))
+                                    if (remaining.isEmpty()) BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp))
                                     inner()
                                 }
                             )
@@ -190,23 +212,9 @@ private fun FuelEntryScreen(
                                     val capacity = vehicle?.tankCapacity ?: 0.0
                                     if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); isFullSelected = true; error = "" }
                                     else error = "当前车辆未设置有效油箱容量"
-                                }.padding(horizontal = 5.dp, vertical = 4.dp),
-                                maxLines = 1, softWrap = false,
-                                style = TextStyle(fontSize = 10.sp, color = if (isFullSelected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-                            )
-                            BasicText(
-                                if (remainingUnitPercent) "L" else "%",
-                                modifier = Modifier.background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp)).clickable {
-                                    val capacity = vehicle?.tankCapacity ?: 0.0
-                                    if (capacity > 0.0) {
-                                        val current = remaining.toDoubleOrNull()
-                                        remaining = if (current == null) "" else if (remainingUnitPercent) "%.2f".format(current * capacity / 100.0) else "%.1f".format(current / capacity * 100.0)
-                                        remainingUnitPercent = !remainingUnitPercent
-                                        error = ""
-                                    } else error = "当前车辆未设置有效油箱容量"
                                 }.padding(horizontal = 7.dp, vertical = 4.dp),
                                 maxLines = 1, softWrap = false,
-                                style = TextStyle(fontSize = 10.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                style = TextStyle(fontSize = 10.sp, color = if (isFullSelected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                             )
                         }
                     }
@@ -257,45 +265,7 @@ private fun FuelEntryScreen(
                 style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
             )
             if (error.isNotBlank()) BasicText(error, style = TextStyle(color = MiuixTheme.colorScheme.error, fontSize = 12.sp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Box(Modifier.weight(1f)) {
-                    FuelEntryField("原价金额（元，可不填）", originalAmount, { originalAmount = it; error = "" })
-                }
-                BasicText(
-                    if (saving) "正在保存…" else "保存记录",
-                    modifier = Modifier
-                        .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-                        .clickable(enabled = !saving && !loading) {
-                            val current = vehicle
-                            val p = paid.toDoubleOrNull()
-                            val u = price.toDoubleOrNull()
-                            val original = originalAmount.toDoubleOrNull()
-                            val remInput = remaining.toDoubleOrNull()
-                            val rem = remInput?.let { if (remainingUnitPercent) it * (current?.tankCapacity ?: 0.0) / 100.0 else it }
-                            val odo = odometer.toDoubleOrNull()
-                            if (current == null || p == null || u == null || rem == null || odo == null) {
-                                error = "请完整填写必填数字"
-                            } else {
-                                saving = true
-                                scope.launch {
-                                    try {
-                                        onSave(current, p, u, original, rem, odo, isFullSelected)
-                                        onClose()
-                                    } catch (e: Exception) {
-                                        error = e.message ?: "保存失败"
-                                    } finally {
-                                        saving = false
-                                    }
-                                }
-                            }
-                        }.padding(horizontal = 18.dp, vertical = 13.dp),
-                    style = TextStyle(color = MiuixTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                )
-            }
+
         }
     }
 }
