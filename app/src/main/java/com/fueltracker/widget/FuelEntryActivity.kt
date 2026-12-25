@@ -136,6 +136,12 @@ class FuelEntryActivity : ComponentActivity() {
         manager.getGlanceIds(FuelTrackerLargeWidget::class.java).forEach {
             FuelTrackerLargeWidget().update(this, it)
         }
+        manager.getGlanceIds(FuelTrackerMiniWidget::class.java).forEach {
+            FuelTrackerMiniWidget().update(this, it)
+        }
+        manager.getGlanceIds(FuelTrackerWideWidget::class.java).forEach {
+            FuelTrackerWideWidget().update(this, it)
+        }
     }
 }
 
