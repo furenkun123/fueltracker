@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -153,17 +154,19 @@ private fun FuelEntryScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    FuelEntryField("原价金额（元，可不填）", originalAmount, { originalAmount = it; error = "" })
                     FuelEntryField("实付金额（元）", paid, { paid = it; error = "" }, focusRequester)
                     FuelEntryField("加油单价（元/L）", price, { price = it; error = "" })
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
                         Row(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().height(40.dp)
                                 .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                                 .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                                .padding(horizontal = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -207,8 +210,43 @@ private fun FuelEntryScreen(
                             )
                         }
                     }
-                    FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
-
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        BasicText(" ", style = TextStyle(fontSize = 12.sp))
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(40.dp)
+                                .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                                .clickable(enabled = !saving && !loading) {
+                                    val current = vehicle
+                                    val p = paid.toDoubleOrNull()
+                                    val u = price.toDoubleOrNull()
+                                    val original = originalAmount.toDoubleOrNull()
+                                    val remInput = remaining.toDoubleOrNull()
+                                    val rem = remInput?.let { if (remainingUnitPercent) it * (current?.tankCapacity ?: 0.0) / 100.0 else it }
+                                    val odo = odometer.toDoubleOrNull()
+                                    if (current == null || p == null || u == null || rem == null || odo == null) {
+                                        error = "请完整填写必填数字"
+                                    } else {
+                                        saving = true
+                                        scope.launch {
+                                            try {
+                                                onSave(current, p, u, original, rem, odo, isFullSelected)
+                                                onClose()
+                                            } catch (e: Exception) {
+                                                error = e.message ?: "保存失败"
+                                            } finally {
+                                                saving = false
+                                            }
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            BasicText(
+                                if (saving) "正在保存…" else "保存记录",
+                                style = TextStyle(color = MiuixTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            )
+                        }
+                    }
                 }
             }
             val amount = paid.toDoubleOrNull()
@@ -276,10 +314,10 @@ private fun FuelEntryField(
             onValueChange = { input ->
                 if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) onValueChange(input)
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().height(40.dp)
                 .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                 .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .padding(horizontal = 10.dp)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
