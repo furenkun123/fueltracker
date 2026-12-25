@@ -670,16 +670,33 @@ class MainViewModel(
         viewModelScope.launch {
             val prev = _currentVehicleOverride.value
             try {
-                val actual = vehicleDao.getVehicleById(targetVehicle.id) ?: throw IllegalArgumentException("目标车辆不存在")
+                val actual = vehicleDao.getVehicleById(targetVehicle.id)
+                    ?: throw IllegalArgumentException("目标车辆不存在")
+
                 if (actual.isCurrent && currentVehicle.value?.id == actual.id) {
                     _currentVehicleOverride.value = null
                     return@launch
                 }
+
+                // 先更新 UI 当前车辆，再提交 Room；组件刷新必须在事务提交后执行。
                 _currentVehicleOverride.value = actual.copy(isCurrent = true)
                 vehicleDao.setCurrentVehicle(actual.id)
-                if (vehicleDao.getVehicleById(actual.id)?.isCurrent == true) _currentVehicleOverride.value = null
-                refreshFuelWidget()
-            } catch (e: CancellationException) { throw e
+
+                val committed = vehicleDao.getVehicleById(actual.id)
+                    ?: throw IllegalStateException("切换车辆后无法重新读取车辆")
+                check(committed.isCurrent) { "切换车辆未成功写入当前车辆状态" }
+
+                _currentVehicleOverride.value = null
+
+                // 在当前协程中等待 Glance 更新完成，避免启动子协程后切换流程先结束。
+                try {
+                    FuelTrackerWidget().updateAll(getApplication<Application>())
+                    Log.d(TAG, "Fuel widget refreshed after vehicle switch: id=${committed.id}")
+                } catch (widgetError: Exception) {
+                    Log.e(TAG, "Fuel widget refresh after vehicle switch failed", widgetError)
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "setCurrentVehicle failed", e)
                 _currentVehicleOverride.value = prev
