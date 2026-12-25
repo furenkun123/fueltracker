@@ -30,6 +30,9 @@
         <activity
             android:name=".widget.FuelEntryActivity"
             android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.FuelTracker.Entry"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
 
