@@ -105,15 +105,6 @@ class MainViewModel(
             }
         }
 
-        // 以 Room 的车辆数据流作为刷新依据，覆盖新增、编辑、切换、恢复备份等入口。
-        // 不依赖某个 UI 按钮是否恰好调用 refreshFuelWidget()。
-        viewModelScope.launch {
-            vehicleDao.observeAllVehicles()
-                .distinctUntilChanged()
-                .collect {
-                    refreshFuelWidget()
-                }
-        }
     }
 
     // =========================================================
