@@ -1,6 +1,7 @@
 package com.fueltracker.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.datastore.preferences.core.Preferences
@@ -15,6 +16,7 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
@@ -113,12 +115,12 @@ class FuelTrackerWideWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = FuelTrackerWideWidget()
 }
 
-class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback {
+class FuelWidgetActionCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val action = parameters[ACTION] ?: return
         if (action == "open") {
             context.startActivity(
-                android.content.Intent(context, com.fueltracker.widget.FuelEntryActivity::class.java)
+                Intent(context, FuelEntryActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK or android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
             )
             return
@@ -215,7 +217,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
     val accent = ColorProvider(Color(0xFF1677FF), Color(0xFF4096FF))
     Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(if (compact) 18.dp else 22.dp).padding(if (large) 12.dp else if (compact) 8.dp else 9.dp)) {
         if (state[MODE] == "__legacy_entry_disabled__") {
-            EntryContent(data, large, state, darkText, secondary, tile, accent)
+            EntryContent(data, large, compact, wide, state, darkText, secondary, tile, accent)
         } else {
             if (compact) {
                 if (wide) {
@@ -227,8 +229,8 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text("累计里程", style = TextStyle(color = secondary, fontSize = 8.sp))
-                            Text(data.distance + " km", style = TextStyle(color = darkText, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                            Text("累计支出  " + data.cost + " 元", style = TextStyle(color = secondary, fontSize = 9.sp))
+                            Text("${data.distance} km", style = TextStyle(color = darkText, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                            Text("累计支出  ${data.cost} 元", style = TextStyle(color = secondary, fontSize = 9.sp))
                         }
                         Spacer(GlanceModifier.width(8.dp))
                         Text("＋", modifier = GlanceModifier.background(accent).cornerRadius(12.dp)
@@ -308,7 +310,7 @@ private fun Stat(label: String, value: String, unit: String, text: GlanceColorPr
 @Composable
 @androidx.glance.GlanceComposable
 private fun EntryContent(
-    data: Snapshot, large: Boolean, state: Preferences, text: GlanceColorProvider,
+    data: Snapshot, large: Boolean, compact: Boolean, wide: Boolean, state: Preferences, text: GlanceColorProvider,
     secondary: GlanceColorProvider, tile: GlanceColorProvider, accent: GlanceColorProvider
 ) {
     val field = state[FIELD] ?: "paid"
@@ -332,7 +334,7 @@ private fun EntryContent(
         fields.forEach { item ->
             Text(item.second,
                 modifier = GlanceModifier.defaultWeight().padding(end = 2.dp).background(if (field == item.first) accent else tile)
-                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to ("field:${item.first}"), LARGE to large, COMPACT to compact, WIDE to wide)))
+                    .cornerRadius(6.dp).clickable(actionRunCallback<FuelWidgetActionCallback>(actionParametersOf(ACTION to "field:${item.first}", LARGE to large, COMPACT to compact, WIDE to wide)))
                     .padding(vertical = 5.dp),
                 style = TextStyle(color = if (field == item.first) ColorProvider(Color.White, Color(0xFF20211F)) else secondary, fontSize = if (large) 9.sp else 7.sp))
         }
