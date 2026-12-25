@@ -199,7 +199,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
                     Text("随记油耗", style = TextStyle(color = darkText, fontSize = if (large) 14.sp else 12.sp, fontWeight = FontWeight.Bold))
-                    Text("${data.vehicle} · ${data.grade}", maxLines = 1, style = TextStyle(color = secondary, fontSize = 9.sp))
+                    Text(data.vehicle, maxLines = 1, style = TextStyle(color = secondary, fontSize = 9.sp))
                 }
                 Text("＋ 记油耗",
                     modifier = GlanceModifier.background(accent).cornerRadius(14.dp)
@@ -271,7 +271,7 @@ private fun EntryContent(
             .padding(horizontal = 9.dp, vertical = 4.dp),
             style = TextStyle(color = ColorProvider(Color.White, Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
     }
-    Text(data.vehicle + " · " + data.grade, maxLines = 1, style = TextStyle(color = secondary, fontSize = 8.sp))
+    Text(data.vehicle, maxLines = 1, style = TextStyle(color = secondary, fontSize = 8.sp))
     Row(GlanceModifier.fillMaxWidth()) {
         fields.forEach { item ->
             Text(item.second,
@@ -327,7 +327,7 @@ private fun buildSnapshot(vehicle: Vehicle, records: List<FuelRecord>): Snapshot
     val summary = FuelCalculator.calculateSummary(records, vehicle)
     val refuels = records.filter { !it.isInitialRecord && it.volume > 0.0 }
     return Snapshot(
-        listOf(vehicle.brand, vehicle.series, vehicle.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "当前车辆" },
+        listOf(vehicle.brand, vehicle.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "当前车辆" },
         vehicle.fuelGrade,
         latest?.consumption?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
         (summary.robustAverageConsumption ?: summary.averageConsumption)?.takeIf { it.isFinite() && it > 0.0 }?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
