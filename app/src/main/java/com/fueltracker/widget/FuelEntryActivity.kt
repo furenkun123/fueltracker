@@ -65,13 +65,34 @@ class FuelEntryActivity : ComponentActivity() {
                 onSave = { vehicle, paid, price, originalAmount, remaining, odometer, isFull ->
                     withContext(Dispatchers.IO) {
                         require(vehicle.fuelType != "纯电动") { "当前版本不支持纯电动车辆" }
-                        require(paid.isFinite() && paid > 0.0) { "实付金额必须大于 0" }
+                        require(vehicle.tankCapacity.isFinite() && vehicle.tankCapacity > 0.0) { "该车辆的油箱容量数据异常，请先前往设置编辑车辆修正" }
+                        require(paid.isFinite() && paid >= 0.0) { "实付金额必须是有效的非负数" }
                         require(price.isFinite() && price > 0.0) { "加油单价必须大于 0" }
-                        require(originalAmount == null || (originalAmount.isFinite() && originalAmount > 0.0)) { "原价金额必须大于 0" }
-                        require(remaining.isFinite() && remaining >= 0.0 && remaining <= vehicle.tankCapacity) { "剩余油量超出油箱容量" }
-                        require(odometer.isFinite() && odometer > 0.0) { "公里数必须大于 0" }
-                        val volume = paid / price
+                        require(originalAmount == null || (originalAmount.isFinite() && originalAmount > 0.0)) { "原价必须大于 0" }
+
+                        // 与 FuelScreen 一致：原价未填时以实付金额作为有效原价。
+                        val total = originalAmount ?: paid
+                        require(total.isFinite() && total > 0.0) { "原价必须大于 0" }
+                        val discount = if (originalAmount != null) total - paid else null
+                        require(discount == null || discount >= 0.0) { "优惠金额不能超过原价" }
+                        require(discount == null || kotlin.math.abs((total - discount) - paid) <= 0.02) {
+                            "原价减去优惠金额应等于实付金额"
+                        }
+
+                        // FuelScreen 的加油量由原价 ÷ 单价确定，而不是实付金额 ÷ 单价。
+                        val volume = total / price
                         require(volume.isFinite() && volume > 0.0) { "计算出的加油量无效" }
+                        require(volume <= vehicle.tankCapacity) { "加油量超出油箱容量(${vehicle.tankCapacity}L)" }
+                        require(kotlin.math.abs(volume * price - total) <= 0.05) { "加油量乘以单价应等于原价" }
+
+                        require(remaining == null || (remaining.isFinite() && remaining >= 0.0 && remaining <= vehicle.tankCapacity + 1e-6)) {
+                            "剩余油量无效或超出容量"
+                        }
+                        require(odometer == null || (odometer.isFinite() && odometer >= 0.0)) { "里程必须是有效的非负数" }
+                        require(!isFull || remaining == null || kotlin.math.abs(remaining - vehicle.tankCapacity) < 0.01) {
+                            "已勾选加满，但剩余油量与油箱容量不一致"
+                        }
+
                         val db = AppDatabase.getInstance(applicationContext)
                         db.fuelDao().insert(
                             FuelRecord(
@@ -80,7 +101,8 @@ class FuelEntryActivity : ComponentActivity() {
                                 fuelGrade = vehicle.fuelGrade.ifBlank { "92#" },
                                 odometer = odometer,
                                 volume = volume,
-                                totalAmount = originalAmount,
+                                totalAmount = total,
+                                discount = discount,
                                 actualPaidAmount = paid,
                                 unitPrice = price,
                                 remainingFuel = remaining,
@@ -110,7 +132,7 @@ class FuelEntryActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun FuelEntryScreen(
     onLoadVehicle: suspend () -> Vehicle?,
-    onSave: suspend (Vehicle, Double, Double, Double?, Double, Double, Boolean) -> Unit,
+    onSave: suspend (Vehicle, Double, Double, Double?, Double?, Double?, Boolean) -> Unit,
     onClose: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -226,8 +248,12 @@ private fun FuelEntryScreen(
                                     val remInput = remaining.toDoubleOrNull()
                                     val rem = remInput?.let { if (remainingUnitPercent) it * (current?.tankCapacity ?: 0.0) / 100.0 else it }
                                     val odo = odometer.toDoubleOrNull()
-                                    if (current == null || p == null || u == null || rem == null || odo == null) {
-                                        error = "请完整填写必填数字"
+                                    if (current == null || p == null || u == null ||
+                                        (originalAmount.isNotBlank() && original == null) ||
+                                        (remaining.isNotBlank() && rem == null) ||
+                                        (odometer.isNotBlank() && odo == null)
+                                    ) {
+                                        error = "请检查已填写的数字"
                                     } else {
                                         saving = true
                                         scope.launch {
@@ -252,11 +278,11 @@ private fun FuelEntryScreen(
                     }
                 }
             }
-            val amount = paid.toDoubleOrNull()
+            val effectiveTotal = originalAmount.toDoubleOrNull() ?: paid.toDoubleOrNull()
             val unitPrice = price.toDoubleOrNull()
             BasicText(
-                if (amount != null && unitPrice != null && unitPrice > 0.0) "预计加油量：${"%.2f".format(amount / unitPrice)} L"
-                else "加油量将按实付金额 ÷ 单价自动计算",
+                if (effectiveTotal != null && unitPrice != null && unitPrice > 0.0) "预计加油量：${"%.2f".format(effectiveTotal / unitPrice)} L"
+                else "加油量将按原价 ÷ 单价自动计算",
                 style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
             )
             if (error.isNotBlank()) BasicText(error, style = TextStyle(color = MiuixTheme.colorScheme.error, fontSize = 12.sp))
