@@ -70,6 +70,8 @@ class FuelTrackerWidget : GlanceAppWidget() {
                 "数据加载超时",
                 "--", "--", "--", "--", "--", "--"
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             android.util.Log.e("FuelTrackerWidget", "加载组件数据失败", e)
             FuelWidgetSnapshot(
