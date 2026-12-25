@@ -130,12 +130,7 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".widget.QuickFuelEntryActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:theme="@style/Theme.FuelTracker.WidgetOverlay"
-            android:windowSoftInputMode="adjustResize" />
+        
 
         <receiver
             android:name=".widget.FuelTrackerSmallWidgetReceiver"
