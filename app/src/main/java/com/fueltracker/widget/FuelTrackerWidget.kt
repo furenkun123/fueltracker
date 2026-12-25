@@ -17,6 +17,7 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
@@ -28,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.appwidget.provideContent
 import com.fueltracker.data.AppDatabase
 import com.fueltracker.util.FuelCalculator
 import kotlinx.coroutines.Dispatchers
@@ -121,7 +121,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
             .fillMaxSize()
             .background(surfaceColor)
             .cornerRadius(24.dp)
-            .padding(14.dp),
+            .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -140,7 +140,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
             )
         }
 
-        Spacer(GlanceModifier.height(8.dp))
+        Spacer(GlanceModifier.height(if (expanded) 8.dp else 3.dp))
 
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
@@ -149,7 +149,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = snapshot.latestConsumption,
-                    style = TextStyle(color = textColor, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                    style = TextStyle(color = textColor, fontSize = if (expanded) 29.sp else 24.sp, fontWeight = FontWeight.Bold)
                 )
                 Text(
                     text = "最近有效油耗 · L/100km",
@@ -159,7 +159,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = snapshot.averageConsumption,
-                    style = TextStyle(color = textColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    style = TextStyle(color = textColor, fontSize = if (expanded) 17.sp else 14.sp, fontWeight = FontWeight.Bold)
                 )
                 Text(
                     text = "历史平均",
@@ -181,7 +181,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
             }
         }
 
-        Spacer(GlanceModifier.height(8.dp))
+        Spacer(GlanceModifier.height(if (expanded) 8.dp else 3.dp))
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             horizontalAlignment = Alignment.End
@@ -192,8 +192,8 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
                     .background(buttonColor)
                     .cornerRadius(18.dp)
                     .clickable(actionStartActivity<QuickFuelEntryActivity>())
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                style = TextStyle(color = ColorProvider(androidx.glance.unit.Color(0xFFFFFFFF)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                style = TextStyle(color = ColorProvider(androidx.glance.unit.Color(0xFFFFFFFF)), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             )
         }
     }
