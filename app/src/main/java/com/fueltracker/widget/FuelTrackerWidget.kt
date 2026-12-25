@@ -28,6 +28,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider as GlanceColorProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,10 @@ import com.fueltracker.util.FuelCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import java.util.Locale
 
 private data class FuelWidgetSnapshot(
@@ -85,8 +90,12 @@ class FuelTrackerWidget : GlanceAppWidget() {
         }
 
         android.util.Log.d("FuelTrackerWidget", "provideGlance DATA_READY id=$id vehicle=${snapshot.vehicleName} latest=${snapshot.latestConsumption}")
+        // provideContent 后 Glance 会保持当前 composition 一段时间；
+        // update() 不会重启仍在运行的 provideGlance，因此必须在 composition 内订阅 Room Flow。
+        val snapshotFlow = observeSnapshot(context)
         provideContent {
-            FuelTrackerWidgetContent(snapshot)
+            val liveSnapshot = snapshotFlow.collectAsState(initial = snapshot).value
+            FuelTrackerWidgetContent(liveSnapshot)
         }
         android.util.Log.d("FuelTrackerWidget", "provideGlance CONTENT_PROVIDED id=$id")
     }
@@ -108,13 +117,33 @@ private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
     val database = AppDatabase.getInstance(context)
     val vehicles = database.vehicleDao().getAllVehicles()
     val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
-    android.util.Log.d("FuelTrackerWidget", "loadSnapshot vehicles=${vehicles.size} currentId=${vehicle?.id}")
 
     if (vehicle == null) {
         return FuelWidgetSnapshot("尚未添加车辆", "--", "--", "--", "--", "--", "--")
     }
 
     val records = database.fuelDao().getRecordsByVehicleId(vehicle.id)
+    return buildSnapshot(vehicle, records)
+}
+
+private fun observeSnapshot(context: Context): Flow<FuelWidgetSnapshot> {
+    val database = AppDatabase.getInstance(context)
+    return database.vehicleDao().observeAllVehicles()
+        .flatMapLatest { vehicles ->
+            val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
+            if (vehicle == null) {
+                flowOf(FuelWidgetSnapshot("尚未添加车辆", "--", "--", "--", "--", "--", "--"))
+            } else {
+                database.fuelDao().observeRecords(vehicle.id)
+                    .map { records -> buildSnapshot(vehicle, records) }
+            }
+        }
+}
+
+private fun buildSnapshot(
+    vehicle: com.fueltracker.data.Vehicle,
+    records: List<com.fueltracker.data.FuelRecord>
+): FuelWidgetSnapshot {
     val results = FuelCalculator.calculateAll(records, vehicle)
     val latest = results
         .filter { FuelCalculator.isTrendUsable(it) }
