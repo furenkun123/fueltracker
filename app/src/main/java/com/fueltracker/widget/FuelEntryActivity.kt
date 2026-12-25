@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +44,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.fueltracker.data.AppDatabase
 import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
+import com.fueltracker.ui.miuix.rememberSyncedTextFieldState
 import com.fueltracker.ui.theme.FuelTrackerTheme
 import com.fueltracker.ui.theme.ThemePreferences
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -50,7 +55,6 @@ import kotlinx.coroutines.withContext
 class FuelEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         ThemePreferences.init(applicationContext)
         setContent {
             FuelTrackerTheme(themeMode = ThemePreferences.mode) {
@@ -158,7 +162,7 @@ private fun FuelEntryScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxWidth().padding(8.dp)
+        modifier = Modifier.fillMaxWidth().imePadding().padding(8.dp)
             .background(MiuixTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp))
             .padding(14.dp)
     ) {
@@ -195,17 +199,26 @@ private fun FuelEntryScreen(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val remainingState = rememberSyncedTextFieldState(remaining) {
+                                remaining = it
+                                isFullSelected = false
+                                error = ""
+                            }
                             BasicTextField(
-                                value = remaining,
-                                onValueChange = { input ->
-                                    if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) { remaining = input; isFullSelected = false; error = "" }
-                                },
+                                state = remainingState,
                                 modifier = Modifier.weight(1f),
-                                singleLine = true,
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                inputTransformation = InputTransformation {
+                                    if (!asCharSequence().matches(Regex("^\\d*\\.?\\d{0,3}$"))) {
+                                        revertAllChanges()
+                                    }
+                                },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface),
-                                decorationBox = { inner ->
-                                    if (remaining.isEmpty()) BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp))
+                                decorator = TextFieldDecorator { inner ->
+                                    if (remainingState.text.isEmpty()) {
+                                        BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp))
+                                    }
                                     inner()
                                 }
                             )
@@ -300,20 +313,25 @@ private fun FuelEntryField(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         if (label.isNotBlank()) BasicText(label, style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
+        val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
         BasicTextField(
-            value = value,
-            onValueChange = { input ->
-                if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) onValueChange(input)
-            },
+            state = textFieldState,
             modifier = Modifier.fillMaxWidth().height(40.dp)
                 .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                 .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                 .padding(horizontal = 10.dp)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            inputTransformation = InputTransformation {
+                if (!asCharSequence().matches(Regex("^\\d*\\.?\\d{0,3}$"))) {
+                    revertAllChanges()
+                }
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            decorationBox = { inner ->
-                if (value.isEmpty()) BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 14.sp))
+            decorator = TextFieldDecorator { inner ->
+                if (textFieldState.text.isEmpty()) {
+                    BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 14.sp))
+                }
                 inner()
             }
         )
