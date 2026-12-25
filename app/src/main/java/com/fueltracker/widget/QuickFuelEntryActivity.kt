@@ -158,7 +158,7 @@ private fun QuickFuelEntryContent(onDismiss: () -> Unit) {
                 .widthIn(max = 460.dp)
                 .clip(RoundedCornerShape(26.dp))
                 .background(MiuixTheme.colorScheme.surface)
-                .clickable(enabled = false) {}
+                .clickable { }
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
