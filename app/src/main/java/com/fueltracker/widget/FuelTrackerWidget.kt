@@ -207,7 +207,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                         .padding(horizontal = 9.dp, vertical = 5.dp),
                     style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
-            Spacer(GlanceModifier.height(if (large) 12.dp else 5.dp))
+            Spacer(GlanceModifier.defaultWeight())
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
                     Text(data.latest, style = TextStyle(color = darkText, fontSize = if (large) 34.sp else 28.sp, fontWeight = FontWeight.Bold))
@@ -218,16 +218,14 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                     Text("历史平均", style = TextStyle(color = secondary, fontSize = 9.sp))
                 }
             }
-            Spacer(GlanceModifier.height(if (large) 12.dp else 5.dp))
-            Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(9.dp)) {
+            Spacer(GlanceModifier.defaultWeight())
+            Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(if (large) 12.dp else 9.dp)) {
                 Stat("累计里程", data.distance, "km", darkText, secondary, GlanceModifier.defaultWeight())
-                if (large) Stat("累计加油", data.volume, "L", darkText, secondary, GlanceModifier.defaultWeight())
-                else Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
-                if (!large) Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
-            }
-            if (large) {
-                Spacer(GlanceModifier.height(8.dp))
-                Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(9.dp)) {
+                if (large) {
+                    Stat("累计加油", data.volume, "L", darkText, secondary, GlanceModifier.defaultWeight())
+                    Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
+                    Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
+                } else {
                     Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
                     Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
                 }
