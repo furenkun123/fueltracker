@@ -112,9 +112,9 @@ private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
 private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
     val expanded = LocalSize.current.height >= 190.dp
     val textColor = ColorProvider(Color(0xFF242522))
-    val secondaryColor = ColorProvider(androidx.glance.unit.Color(0xFF777872))
-    val surfaceColor = ColorProvider(androidx.glance.unit.Color(0xFFF0F0EC))
-    val buttonColor = ColorProvider(androidx.glance.unit.Color(0xFF30312E))
+    val secondaryColor = ColorProvider(Color(0xFF777872))
+    val surfaceColor = ColorProvider(Color(0xFFF0F0EC))
+    val buttonColor = ColorProvider(Color(0xFF30312E))
 
     Column(
         modifier = GlanceModifier
@@ -193,7 +193,7 @@ private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
                     .cornerRadius(18.dp)
                     .clickable(actionStartActivity<QuickFuelEntryActivity>())
                     .padding(horizontal = 10.dp, vertical = 5.dp),
-                style = TextStyle(color = ColorProvider(androidx.glance.unit.Color(0xFFFFFFFF)), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                style = TextStyle(color = ColorProvider(Color(0xFFFFFFFF)), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             )
         }
     }
