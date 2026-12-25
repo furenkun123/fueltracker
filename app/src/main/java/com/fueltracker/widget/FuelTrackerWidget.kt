@@ -230,7 +230,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
                         Column(horizontalAlignment = Alignment.End) {
                             Text("累计里程", style = TextStyle(color = secondary, fontSize = 8.sp))
                             Text("${data.distance} km", style = TextStyle(color = darkText, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                            Text("累计支出  ${data.cost} 元", style = TextStyle(color = secondary, fontSize = 9.sp))
+                            Text("累计支付  ${data.cost} 元", style = TextStyle(color = secondary, fontSize = 9.sp))
                         }
                         Spacer(GlanceModifier.width(8.dp))
                         Text("＋", modifier = GlanceModifier.background(accent).cornerRadius(12.dp)
@@ -262,7 +262,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
                         .padding(horizontal = 9.dp, vertical = 5.dp),
                     style = TextStyle(color = ColorProvider(Color.White, Color.White), fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
-            Spacer(GlanceModifier.defaultWeight())
+            Spacer(GlanceModifier.height(if (large) 5.dp else 3.dp))
             Column(
                 modifier = GlanceModifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.Start
@@ -277,7 +277,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
                 )
                 Text("平均油耗 · L/100km", style = TextStyle(color = secondary, fontSize = 9.sp))
             }
-            Spacer(GlanceModifier.defaultWeight())
+            Spacer(GlanceModifier.height(if (large) 7.dp else 4.dp))
             Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(if (large) 12.dp else 9.dp)) {
                 Stat("累计里程", data.distance, "km", darkText, secondary, GlanceModifier.defaultWeight())
                 if (large) {
