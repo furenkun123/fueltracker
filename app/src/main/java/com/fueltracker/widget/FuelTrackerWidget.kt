@@ -210,13 +210,13 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
             Spacer(GlanceModifier.defaultWeight())
             Column(
                 modifier = GlanceModifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.Start
             ) {
                 Text(
                     data.average,
                     style = TextStyle(
                         color = darkText,
-                        fontSize = if (large) 38.sp else 32.sp,
+                        fontSize = if (large) 28.sp else 24.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
