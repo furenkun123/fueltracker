@@ -133,7 +133,7 @@ private fun FuelEntryScreen(
                 Column(Modifier.weight(1f)) {
                     BasicText("记油耗", style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF242522)))
                     BasicText(
-                        vehicle?.let { "\${it.brand} \${it.series} \${it.model} · \${it.fuelGrade}" }
+                        vehicle?.let { "${it.brand} ${it.series} ${it.model} · ${it.fuelGrade}" }
                             ?: if (loading) "正在读取车辆…" else "尚未添加车辆",
                         style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872))
                     )
@@ -147,7 +147,7 @@ private fun FuelEntryScreen(
             val amount = paid.toDoubleOrNull()
             val unitPrice = price.toDoubleOrNull()
             BasicText(
-                if (amount != null && unitPrice != null && unitPrice > 0.0) "预计加油量：\${"%.2f".format(amount / unitPrice)} L"
+                if (amount != null && unitPrice != null && unitPrice > 0.0) "预计加油量：${"%.2f".format(amount / unitPrice)} L"
                 else "加油量将按实付金额 ÷ 单价自动计算",
                 style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872))
             )
