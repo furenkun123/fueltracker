@@ -24,7 +24,8 @@ import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
 import com.fueltracker.ui.theme.VehicleCoverPreferences
 import com.fueltracker.ui.theme.BottomBarPreferences
-import com.fueltracker.widget.FuelTrackerWidget
+import com.fueltracker.widget.FuelTrackerSmallWidget
+import com.fueltracker.widget.FuelTrackerLargeWidget
 import com.fueltracker.util.BackupManager
 import com.fueltracker.util.ExpenseRange
 import kotlinx.coroutines.CancellationException
@@ -69,22 +70,18 @@ class MainViewModel(
             val context = getApplication<Application>()
             runCatching {
                 val manager = GlanceAppWidgetManager(context)
-                val glanceIds = manager.getGlanceIds(FuelTrackerWidget::class.java)
-                Log.d(TAG, "Widget refresh requested: widgetCount=${glanceIds.size}, ids=$glanceIds")
-                if (glanceIds.isEmpty()) {
-                    Log.w(TAG, "No registered FuelTrackerWidget instances found")
+                val smallIds = manager.getGlanceIds(FuelTrackerSmallWidget::class.java)
+                val largeIds = manager.getGlanceIds(FuelTrackerLargeWidget::class.java)
+                Log.d(TAG, "Widget refresh: small=${smallIds.size}, large=${largeIds.size}")
+                smallIds.forEach { id ->
+                    runCatching { FuelTrackerSmallWidget().update(context, id) }
+                        .onFailure { Log.e(TAG, "Small widget update failed: id=$id", it) }
                 }
-                glanceIds.forEach { glanceId ->
-                    runCatching {
-                        FuelTrackerWidget().update(context, glanceId)
-                        Log.d(TAG, "Widget update submitted: id=$glanceId")
-                    }.onFailure { error ->
-                        Log.e(TAG, "Widget update failed: id=$glanceId", error)
-                    }
+                largeIds.forEach { id ->
+                    runCatching { FuelTrackerLargeWidget().update(context, id) }
+                        .onFailure { Log.e(TAG, "Large widget update failed: id=$id", it) }
                 }
-            }.onFailure { error ->
-                Log.e(TAG, "refreshFuelWidget failed while querying widget IDs", error)
-            }
+            }.onFailure { Log.e(TAG, "refreshFuelWidget failed", it) }
         }
     }
 
