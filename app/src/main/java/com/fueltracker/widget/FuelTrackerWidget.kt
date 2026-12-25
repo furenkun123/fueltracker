@@ -164,7 +164,7 @@ class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback
                     state[MODE] = "summary"; state[PAID] = ""; state[PRICE] = ""
                     state[REMAINING] = ""; state[ODOMETER] = ""; state[ERROR] = ""
                 }
-                action == "save" -> state[ERROR] = failure
+                action == "save" -> state[ERROR] = failure ?: "保存失败"
             }
         }
         if (large) FuelTrackerLargeWidget().update(context, glanceId)
