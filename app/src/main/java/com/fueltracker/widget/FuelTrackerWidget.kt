@@ -215,7 +215,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
     val surface = ColorProvider(Color(0xD9F4F4F7), Color(0xD9121218))
     val tile = ColorProvider(Color(0xAEE5E5EA), Color(0xA82C2C32))
     val accent = ColorProvider(Color(0xFF1677FF), Color(0xFF4096FF))
-    Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(if (compact) 18.dp else 22.dp).padding(if (large) 12.dp else if (compact) 8.dp else 9.dp)) {
+    Column(GlanceModifier.fillMaxSize().background(surface).cornerRadius(if (compact) 18.dp else 22.dp).padding(if (large) 12.dp else if (compact) 8.dp else 9.dp).padding(top = if (!large && !compact) 5.dp else 0.dp)) {
         if (state[MODE] == "__legacy_entry_disabled__") {
             EntryContent(data, large, compact, wide, state, darkText, secondary, tile, accent)
         } else {
