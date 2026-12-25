@@ -71,9 +71,8 @@ class FuelTrackerWidgetReceiver : GlanceAppWidgetReceiver() {
 
 private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
     val database = AppDatabase.getInstance(context)
-    val vehicle = database.vehicleDao().getAllVehicles()
-        .firstOrNull { it.isCurrent }
-        ?: database.vehicleDao().getAllVehicles().firstOrNull()
+    val vehicles = database.vehicleDao().getAllVehicles()
+    val vehicle = vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
 
     if (vehicle == null) {
         return FuelWidgetSnapshot("尚未添加车辆", "--", "--", "--", "--", "--", "--")
@@ -97,6 +96,7 @@ private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
             .ifBlank { "当前车辆" },
         latestConsumption = latest?.consumption?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
         averageConsumption = (summary.robustAverageConsumption ?: summary.averageConsumption)
+            ?.takeIf { it.isFinite() && it > 0.0 }
             ?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "--",
         totalDistance = summary.totalDistance.takeIf { it > 0.0 }
             ?.let { String.format(Locale.getDefault(), "%.0f", it) } ?: "--",
