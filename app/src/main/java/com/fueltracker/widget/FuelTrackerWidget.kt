@@ -226,8 +226,9 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                     Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
                     Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
                 } else {
-                    Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
-                    Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
+                    // 2×2 宽度有限，缩短标签避免第三列“加油次数”被挤压裁切。
+                    Stat("支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
+                    Stat("次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
                 }
             }
         }
@@ -238,9 +239,9 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
 @androidx.glance.GlanceComposable
 private fun Stat(label: String, value: String, unit: String, text: GlanceColorProvider, secondary: GlanceColorProvider, modifier: GlanceModifier) {
     Column(modifier) {
-        Text(label, style = TextStyle(color = secondary, fontSize = 8.sp))
+        Text(label, maxLines = 1, style = TextStyle(color = secondary, fontSize = 8.sp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value, style = TextStyle(color = text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            Text(value, maxLines = 1, style = TextStyle(color = text, fontSize = 12.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.width(2.dp))
             Text(unit, style = TextStyle(color = secondary, fontSize = 8.sp))
         }
