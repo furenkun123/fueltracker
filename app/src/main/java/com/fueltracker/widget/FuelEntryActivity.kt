@@ -39,6 +39,9 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.fueltracker.data.AppDatabase
 import com.fueltracker.data.FuelRecord
 import com.fueltracker.data.Vehicle
+import com.fueltracker.ui.theme.FuelTrackerTheme
+import com.fueltracker.ui.theme.ThemePreferences
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,7 +50,9 @@ class FuelEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        ThemePreferences.init(applicationContext)
         setContent {
+            FuelTrackerTheme(themeMode = ThemePreferences.mode) {
             FuelEntryScreen(
                 onLoadVehicle = {
                     withContext(Dispatchers.IO) {
@@ -84,6 +89,7 @@ class FuelEntryActivity : ComponentActivity() {
                 },
                 onClose = { finish() }
             )
+            }
         }
     }
 
@@ -126,20 +132,20 @@ private fun FuelEntryScreen(
 
     Box(
         modifier = Modifier.fillMaxWidth().padding(8.dp)
-            .background(Color(0xFFF5F5F0), RoundedCornerShape(20.dp))
+            .background(MiuixTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp))
             .padding(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF242522)))
+                    BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface))
                     BasicText(
                         vehicle?.let { listOf(it.brand, it.series).filter(String::isNotBlank).joinToString(" ") }
                             ?: if (loading) "正在读取车辆…" else "尚未添加车辆",
-                        style = TextStyle(fontSize = 11.sp, color = Color(0xFF777872))
+                        style = TextStyle(fontSize = 11.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
                     )
                 }
-                BasicText("关闭", modifier = Modifier.clickable(onClick = onClose).padding(6.dp), style = TextStyle(color = Color(0xFF526B59), fontSize = 13.sp))
+                BasicText("关闭", modifier = Modifier.clickable(onClick = onClose).padding(6.dp), style = TextStyle(color = MiuixTheme.colorScheme.primary, fontSize = 13.sp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -148,11 +154,11 @@ private fun FuelEntryScreen(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
+                        BasicText("剩余油量", style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .background(Color(0xFFE9EAE4), RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFD4D5CE), RoundedCornerShape(12.dp))
+                                .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                                .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 8.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -165,25 +171,25 @@ private fun FuelEntryScreen(
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                textStyle = TextStyle(fontSize = 14.sp, color = Color(0xFF242522)),
+                                textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface),
                                 decorationBox = { inner ->
-                                    if (remaining.isEmpty()) BasicText("数字", style = TextStyle(color = Color(0xFF777872), fontSize = 13.sp))
+                                    if (remaining.isEmpty()) BasicText("数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp))
                                     inner()
                                 }
                             )
                             BasicText(
                                 "加满",
-                                modifier = Modifier.background(Color(0xFFDCE5D9), RoundedCornerShape(6.dp)).clickable {
+                                modifier = Modifier.background(MiuixTheme.colorScheme.surface, RoundedCornerShape(6.dp)).clickable {
                                     val capacity = vehicle?.tankCapacity ?: 0.0
                                     if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
                                     else error = "当前车辆未设置有效油箱容量"
                                 }.padding(horizontal = 5.dp, vertical = 4.dp),
                                 maxLines = 1, softWrap = false,
-                                style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium)
+                                style = TextStyle(fontSize = 10.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                             )
                             BasicText(
                                 if (remainingUnitPercent) "L" else "%",
-                                modifier = Modifier.background(Color(0xFFE0E3DA), RoundedCornerShape(6.dp)).clickable {
+                                modifier = Modifier.background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp)).clickable {
                                     val capacity = vehicle?.tankCapacity ?: 0.0
                                     if (capacity > 0.0) {
                                         val current = remaining.toDoubleOrNull()
@@ -193,7 +199,7 @@ private fun FuelEntryScreen(
                                     } else error = "当前车辆未设置有效油箱容量"
                                 }.padding(horizontal = 7.dp, vertical = 4.dp),
                                 maxLines = 1, softWrap = false,
-                                style = TextStyle(fontSize = 10.sp, color = Color(0xFF526B59), fontWeight = FontWeight.Medium)
+                                style = TextStyle(fontSize = 10.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                             )
                         }
                     }
@@ -206,13 +212,13 @@ private fun FuelEntryScreen(
             BasicText(
                 if (amount != null && unitPrice != null && unitPrice > 0.0) "预计加油量：${"%.2f".format(amount / unitPrice)} L"
                 else "加油量将按实付金额 ÷ 单价自动计算",
-                style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872))
+                style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
             )
-            if (error.isNotBlank()) BasicText(error, style = TextStyle(color = Color(0xFFB3261E), fontSize = 12.sp))
+            if (error.isNotBlank()) BasicText(error, style = TextStyle(color = MiuixTheme.colorScheme.error, fontSize = 12.sp))
             BasicText(
                 if (saving) "正在保存…" else "保存记录",
                 modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF526B59), RoundedCornerShape(14.dp))
+                    .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(14.dp))
                     .clickable(enabled = !saving && !loading) {
                         val current = vehicle
                         val p = paid.toDoubleOrNull()
@@ -236,7 +242,7 @@ private fun FuelEntryScreen(
                             }
                         }
                     }.padding(vertical = 13.dp),
-                style = TextStyle(color = Color.White, fontWeight = FontWeight.Bold)
+                style = TextStyle(color = MiuixTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             )
         }
     }
@@ -250,21 +256,21 @@ private fun FuelEntryField(
     focusRequester: FocusRequester? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (label.isNotBlank()) BasicText(label, style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872)))
+        if (label.isNotBlank()) BasicText(label, style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary))
         BasicTextField(
             value = value,
             onValueChange = { input ->
                 if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) onValueChange(input)
             },
             modifier = Modifier.fillMaxWidth()
-                .background(Color(0xFFE9EAE4), RoundedCornerShape(12.dp))
-                .border(1.dp, Color(0xFFD4D5CE), RoundedCornerShape(12.dp))
+                .background(MiuixTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                 .padding(horizontal = 10.dp, vertical = 10.dp)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             decorationBox = { inner ->
-                if (value.isEmpty()) BasicText("请输入数字", style = TextStyle(color = Color(0xFF777872), fontSize = 14.sp))
+                if (value.isEmpty()) BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 14.sp))
                 inner()
             }
         )
