@@ -146,6 +146,9 @@ private fun FuelEntryScreen(
 ) {
     val scope = rememberCoroutineScope()
     val glassBackdrop = rememberLayerBackdrop()
+    // Resolve theme colors during composition; draw callbacks are not composable.
+    val glassSurface = MiuixTheme.colorScheme.surface.copy(alpha = 0.58f)
+    val glassOutline = MiuixTheme.colorScheme.outline.copy(alpha = 0.42f)
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var vehicle by remember { mutableStateOf<Vehicle?>(null) }
@@ -179,9 +182,9 @@ private fun FuelEntryScreen(
                     backdrop = glassBackdrop,
                     shape = { RoundedCornerShape(20.dp) },
                     effects = { textureBlurEffect(blurRadiusX = 24f, blurRadiusY = 24f) },
-                    onDrawSurface = { drawRect(MiuixTheme.colorScheme.surface.copy(alpha = 0.58f)) }
+                    onDrawSurface = { drawRect(glassSurface) }
                 )
-                .border(1.dp, MiuixTheme.colorScheme.outline.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
+                .border(1.dp, glassOutline, RoundedCornerShape(20.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
