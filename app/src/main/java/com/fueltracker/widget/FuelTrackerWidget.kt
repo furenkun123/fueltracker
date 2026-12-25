@@ -277,7 +277,7 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, compact: Boolean, 
                 )
                 Text("平均油耗 · L/100km", style = TextStyle(color = secondary, fontSize = 9.sp))
             }
-            Spacer(GlanceModifier.height(if (large) 7.dp else 12.dp))
+            Spacer(GlanceModifier.height(if (large) 7.dp else 20.dp))
             Row(GlanceModifier.fillMaxWidth().background(tile).cornerRadius(12.dp).padding(if (large) 12.dp else 9.dp)) {
                 Stat("累计里程", data.distance, "km", darkText, secondary, GlanceModifier.defaultWeight())
                 if (large) {
