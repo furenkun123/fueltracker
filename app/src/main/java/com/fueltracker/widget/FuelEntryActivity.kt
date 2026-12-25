@@ -17,6 +17,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.drawBehind
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlurEffect
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
@@ -140,6 +145,7 @@ private fun FuelEntryScreen(
     onClose: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val glassBackdrop = rememberLayerBackdrop()
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var vehicle by remember { mutableStateOf<Vehicle?>(null) }
@@ -161,12 +167,23 @@ private fun FuelEntryScreen(
         keyboard?.show()
     }
 
-    Box(
-        modifier = Modifier.fillMaxWidth().imePadding().padding(8.dp)
-            .background(MiuixTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp))
-            .padding(14.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().imePadding().padding(8.dp)) {
+        Box(
+            modifier = Modifier.matchParentSize()
+                .layerBackdrop(glassBackdrop)
+                .background(MiuixTheme.colorScheme.background.copy(alpha = 0.18f))
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .drawBackdrop(
+                    backdrop = glassBackdrop,
+                    shape = { RoundedCornerShape(20.dp) },
+                    effects = { textureBlurEffect(blurRadiusX = 24f, blurRadiusY = 24f) },
+                    onDrawSurface = { drawRect(MiuixTheme.colorScheme.surface.copy(alpha = 0.58f)) }
+                )
+                .border(1.dp, MiuixTheme.colorScheme.outline.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
+                .padding(14.dp)
+        )(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface))
