@@ -134,7 +134,7 @@ private fun FuelEntryScreen(
                 Column(Modifier.weight(1f)) {
                     BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF242522)))
                     BasicText(
-                        vehicle?.let { "${it.brand} ${it.series} ${it.model} · ${it.fuelGrade}" }
+                        vehicle?.let { listOf(it.brand, it.model).filter(String::isNotBlank).joinToString(" ") }
                             ?: if (loading) "正在读取车辆…" else "尚未添加车辆",
                         style = TextStyle(fontSize = 11.sp, color = Color(0xFF777872))
                     )
