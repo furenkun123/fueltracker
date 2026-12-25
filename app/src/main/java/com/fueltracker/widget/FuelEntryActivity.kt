@@ -237,9 +237,6 @@ private fun FuelEntryScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 textStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface),
                                 decorator = TextFieldDecorator { inner ->
-                                    if (remainingState.text.isEmpty()) {
-                                        BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp))
-                                    }
                                     inner()
                                 }
                             )
@@ -350,9 +347,6 @@ private fun FuelEntryField(
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             decorator = TextFieldDecorator { inner ->
-                if (textFieldState.text.isEmpty()) {
-                    BasicText("请输入数字", style = TextStyle(color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 14.sp))
-                }
                 inner()
             }
         )
