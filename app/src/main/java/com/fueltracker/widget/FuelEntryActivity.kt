@@ -182,8 +182,9 @@ private fun FuelEntryScreen(
                     onDrawSurface = { drawRect(MiuixTheme.colorScheme.surface.copy(alpha = 0.58f)) }
                 )
                 .border(1.dp, MiuixTheme.colorScheme.outline.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
-                .padding(14.dp)
-        )(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface))
