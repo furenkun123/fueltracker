@@ -61,11 +61,12 @@ class FuelEntryActivity : ComponentActivity() {
                         vehicles.firstOrNull { it.isCurrent } ?: vehicles.firstOrNull()
                     }
                 },
-                onSave = { vehicle, paid, price, remaining, odometer ->
+                onSave = { vehicle, paid, price, originalAmount, remaining, odometer, isFull ->
                     withContext(Dispatchers.IO) {
                         require(vehicle.fuelType != "纯电动") { "当前版本不支持纯电动车辆" }
                         require(paid.isFinite() && paid > 0.0) { "实付金额必须大于 0" }
                         require(price.isFinite() && price > 0.0) { "加油单价必须大于 0" }
+                        require(originalAmount == null || (originalAmount.isFinite() && originalAmount > 0.0)) { "原价金额必须大于 0" }
                         require(remaining.isFinite() && remaining >= 0.0 && remaining <= vehicle.tankCapacity) { "剩余油量超出油箱容量" }
                         require(odometer.isFinite() && odometer > 0.0) { "公里数必须大于 0" }
                         val volume = paid / price
@@ -78,10 +79,11 @@ class FuelEntryActivity : ComponentActivity() {
                                 fuelGrade = vehicle.fuelGrade.ifBlank { "92#" },
                                 odometer = odometer,
                                 volume = volume,
-                                totalAmount = paid,
+                                totalAmount = originalAmount,
                                 actualPaidAmount = paid,
                                 unitPrice = price,
-                                remainingFuel = remaining
+                                remainingFuel = remaining,
+                                isFull = isFull
                             )
                         )
                     }
@@ -107,7 +109,7 @@ class FuelEntryActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun FuelEntryScreen(
     onLoadVehicle: suspend () -> Vehicle?,
-    onSave: suspend (Vehicle, Double, Double, Double, Double) -> Unit,
+    onSave: suspend (Vehicle, Double, Double, Double?, Double, Double, Boolean) -> Unit,
     onClose: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -116,8 +118,10 @@ private fun FuelEntryScreen(
     var vehicle by remember { mutableStateOf<Vehicle?>(null) }
     var paid by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var originalAmount by remember { mutableStateOf("") }
     var remaining by remember { mutableStateOf("") }
     var remainingUnitPercent by remember { mutableStateOf(false) }
+    var isFullSelected by remember { mutableStateOf(false) }
     var odometer by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -166,7 +170,7 @@ private fun FuelEntryScreen(
                             BasicTextField(
                                 value = remaining,
                                 onValueChange = { input ->
-                                    if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) { remaining = input; error = "" }
+                                    if (input.matches(Regex("^\\d*\\.?\\d{0,3}$"))) { remaining = input; isFullSelected = false; error = "" }
                                 },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
@@ -179,13 +183,13 @@ private fun FuelEntryScreen(
                             )
                             BasicText(
                                 "加满",
-                                modifier = Modifier.background(MiuixTheme.colorScheme.surface, RoundedCornerShape(6.dp)).clickable {
+                                modifier = Modifier.background(if (isFullSelected) MiuixTheme.colorScheme.primaryContainer else MiuixTheme.colorScheme.surface, RoundedCornerShape(6.dp)).clickable {
                                     val capacity = vehicle?.tankCapacity ?: 0.0
-                                    if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
+                                    if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); isFullSelected = true; error = "" }
                                     else error = "当前车辆未设置有效油箱容量"
                                 }.padding(horizontal = 5.dp, vertical = 4.dp),
                                 maxLines = 1, softWrap = false,
-                                style = TextStyle(fontSize = 10.sp, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                style = TextStyle(fontSize = 10.sp, color = if (isFullSelected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                             )
                             BasicText(
                                 if (remainingUnitPercent) "L" else "%",
@@ -215,35 +219,45 @@ private fun FuelEntryScreen(
                 style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
             )
             if (error.isNotBlank()) BasicText(error, style = TextStyle(color = MiuixTheme.colorScheme.error, fontSize = 12.sp))
-            BasicText(
-                if (saving) "正在保存…" else "保存记录",
-                modifier = Modifier.fillMaxWidth()
-                    .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(14.dp))
-                    .clickable(enabled = !saving && !loading) {
-                        val current = vehicle
-                        val p = paid.toDoubleOrNull()
-                        val u = price.toDoubleOrNull()
-                        val remInput = remaining.toDoubleOrNull()
-                        val rem = remInput?.let { if (remainingUnitPercent) it * (current?.tankCapacity ?: 0.0) / 100.0 else it }
-                        val odo = odometer.toDoubleOrNull()
-                        if (current == null || p == null || u == null || rem == null || odo == null) {
-                            error = "请完整填写所有数字"
-                        } else {
-                            saving = true
-                            scope.launch {
-                                try {
-                                    onSave(current, p, u, rem, odo)
-                                    onClose()
-                                } catch (e: Exception) {
-                                    error = e.message ?: "保存失败"
-                                } finally {
-                                    saving = false
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Box(Modifier.weight(1f)) {
+                    FuelEntryField("原价金额（元，可不填）", originalAmount, { originalAmount = it; error = "" })
+                }
+                BasicText(
+                    if (saving) "正在保存…" else "保存记录",
+                    modifier = Modifier
+                        .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        .clickable(enabled = !saving && !loading) {
+                            val current = vehicle
+                            val p = paid.toDoubleOrNull()
+                            val u = price.toDoubleOrNull()
+                            val original = originalAmount.toDoubleOrNull()
+                            val remInput = remaining.toDoubleOrNull()
+                            val rem = remInput?.let { if (remainingUnitPercent) it * (current?.tankCapacity ?: 0.0) / 100.0 else it }
+                            val odo = odometer.toDoubleOrNull()
+                            if (current == null || p == null || u == null || rem == null || odo == null) {
+                                error = "请完整填写必填数字"
+                            } else {
+                                saving = true
+                                scope.launch {
+                                    try {
+                                        onSave(current, p, u, original, rem, odo, isFullSelected)
+                                        onClose()
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "保存失败"
+                                    } finally {
+                                        saving = false
+                                    }
                                 }
                             }
-                        }
-                    }.padding(vertical = 13.dp),
-                style = TextStyle(color = MiuixTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-            )
+                        }.padding(horizontal = 18.dp, vertical = 13.dp),
+                    style = TextStyle(color = MiuixTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                )
+            }
         }
     }
 }
