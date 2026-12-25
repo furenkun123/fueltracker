@@ -226,9 +226,8 @@ private fun FuelWidgetContent(data: Snapshot, large: Boolean, state: Preferences
                     Stat("累计支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
                     Stat("加油次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
                 } else {
-                    // 2×2 宽度有限，缩短标签避免第三列“加油次数”被挤压裁切。
+                    // 2×2 仅显示累计里程和累计支出，不显示加油次数。
                     Stat("支出", data.cost, "元", darkText, secondary, GlanceModifier.defaultWeight())
-                    Stat("次数", data.count, "次", darkText, secondary, GlanceModifier.defaultWeight())
                 }
             }
         }
