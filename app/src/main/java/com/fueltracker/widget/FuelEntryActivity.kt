@@ -149,7 +149,7 @@ private fun FuelEntryScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         BasicText("剩余油量", modifier = Modifier.weight(1f), maxLines = 1, softWrap = false, style = TextStyle(fontSize = 11.sp, color = Color(0xFF777872)))
-                        BasicText("已加满", modifier = Modifier.background(Color(0xFFE3E9E0), RoundedCornerShape(7.dp)).clickable {
+                        BasicText("加满", modifier = Modifier.background(Color(0xFFE3E9E0), RoundedCornerShape(7.dp)).clickable {
                             val capacity = vehicle?.tankCapacity ?: 0.0
                             if (capacity > 0.0) { remaining = if (remainingUnitPercent) "100" else capacity.toString(); error = "" }
                             else error = "当前车辆未设置有效油箱容量"
