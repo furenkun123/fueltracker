@@ -178,90 +178,206 @@ private fun buildSnapshot(
 private fun FuelTrackerWidgetContent(snapshot: FuelWidgetSnapshot) {
     val context = LocalContext.current
     val expanded = LocalSize.current.height >= 190.dp
-    val textColor = ColorProvider(Color(0xFF242522), Color(0xFF242522))
+    val textColor = ColorProvider(Color(0xFF242522), Color(0xFFF0F0EC))
     val secondaryColor = ColorProvider(Color(0xFF777872), Color(0xFFAAA99F))
     val surfaceColor = ColorProvider(Color(0xFFF0F0EC), Color(0xFF20211F))
     val buttonColor = ColorProvider(Color(0xFF30312E), Color(0xFFE6E6E0))
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(surfaceColor)
-            .cornerRadius(24.dp)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+    if (!expanded) {
+        // 2×2：用紧凑的三段式布局填满高度，避免只显示主油耗和一个按钮。
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(surfaceColor)
+                .cornerRadius(24.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            Text(
-                text = "随记油耗",
-                style = TextStyle(color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            )
-            Spacer(GlanceModifier.width(6.dp))
-            Text(
-                text = snapshot.vehicleName,
-                maxLines = 1,
-                style = TextStyle(color = secondaryColor, fontSize = 10.sp)
-            )
-        }
-
-        Spacer(GlanceModifier.height(if (expanded) 8.dp else 3.dp))
-
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = GlanceModifier.defaultWeight()) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = snapshot.latestConsumption,
-                    style = TextStyle(color = textColor, fontSize = if (expanded) 29.sp else 24.sp, fontWeight = FontWeight.Bold)
+                    text = "随记油耗",
+                    style = TextStyle(color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 )
+                Spacer(GlanceModifier.width(6.dp))
                 Text(
-                    text = "最近有效油耗 · L/100km",
+                    text = snapshot.vehicleName,
+                    maxLines = 1,
                     style = TextStyle(color = secondaryColor, fontSize = 10.sp)
                 )
+                Spacer(GlanceModifier.defaultWeight())
+                Text(
+                    text = "＋ 加油",
+                    modifier = GlanceModifier
+                        .background(buttonColor)
+                        .cornerRadius(14.dp)
+                        .clickable(actionStartActivity(Intent(context, QuickFuelEntryActivity::class.java)))
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    style = TextStyle(
+                        color = ColorProvider(Color(0xFFFFFFFF), Color(0xFF20211F)),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = snapshot.averageConsumption,
-                    style = TextStyle(color = textColor, fontSize = if (expanded) 17.sp else 14.sp, fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = "历史平均",
-                    style = TextStyle(color = secondaryColor, fontSize = 10.sp)
-                )
+
+            Spacer(GlanceModifier.height(5.dp))
+
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = snapshot.latestConsumption,
+                        style = TextStyle(color = textColor, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "最近油耗 · L/100km",
+                        style = TextStyle(color = secondaryColor, fontSize = 9.sp)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = snapshot.averageConsumption,
+                        style = TextStyle(color = textColor, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "历史平均",
+                        style = TextStyle(color = secondaryColor, fontSize = 9.sp)
+                    )
+                }
+            }
+
+            Spacer(GlanceModifier.height(5.dp))
+
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27)))
+                    .cornerRadius(12.dp)
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CompactWidgetMetric("累计里程", snapshot.totalDistance, "km", textColor, secondaryColor, GlanceModifier.defaultWeight())
+                CompactWidgetMetric("累计支出", snapshot.totalCost, "元", textColor, secondaryColor, GlanceModifier.defaultWeight())
+                CompactWidgetMetric("加油次数", snapshot.refuelCount, "次", textColor, secondaryColor, GlanceModifier.defaultWeight())
             }
         }
+    } else {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(surfaceColor)
+                .cornerRadius(24.dp)
+                .padding(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "随记油耗",
+                    style = TextStyle(color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                )
+                Spacer(GlanceModifier.width(7.dp))
+                Text(
+                    text = snapshot.vehicleName,
+                    maxLines = 1,
+                    style = TextStyle(color = secondaryColor, fontSize = 11.sp)
+                )
+                Spacer(GlanceModifier.defaultWeight())
+                Text(
+                    text = "＋ 加油",
+                    modifier = GlanceModifier
+                        .background(buttonColor)
+                        .cornerRadius(16.dp)
+                        .clickable(actionStartActivity(Intent(context, QuickFuelEntryActivity::class.java)))
+                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                    style = TextStyle(
+                        color = ColorProvider(Color(0xFFFFFFFF), Color(0xFF20211F)),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
 
-        if (expanded) {
-            Spacer(GlanceModifier.height(10.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Spacer(GlanceModifier.height(12.dp))
+
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = snapshot.latestConsumption,
+                        style = TextStyle(color = textColor, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "最近有效油耗 · L/100km",
+                        style = TextStyle(color = secondaryColor, fontSize = 10.sp)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = snapshot.averageConsumption,
+                        style = TextStyle(color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "历史平均",
+                        style = TextStyle(color = secondaryColor, fontSize = 10.sp)
+                    )
+                }
+            }
+
+            Spacer(GlanceModifier.height(15.dp))
+
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27)))
+                    .cornerRadius(14.dp)
+                    .padding(horizontal = 12.dp, vertical = 11.dp)
+            ) {
                 WidgetMetric("累计里程", snapshot.totalDistance, "km", textColor, secondaryColor, GlanceModifier.defaultWeight())
                 WidgetMetric("累计加油", snapshot.totalVolume, "L", textColor, secondaryColor, GlanceModifier.defaultWeight())
             }
-            Spacer(GlanceModifier.height(8.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
+
+            Spacer(GlanceModifier.height(10.dp))
+
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(Color(0xFFE7E7E1), Color(0xFF292A27)))
+                    .cornerRadius(14.dp)
+                    .padding(horizontal = 12.dp, vertical = 11.dp)
+            ) {
                 WidgetMetric("累计支出", snapshot.totalCost, "元", textColor, secondaryColor, GlanceModifier.defaultWeight())
                 WidgetMetric("加油次数", snapshot.refuelCount, "次", textColor, secondaryColor, GlanceModifier.defaultWeight())
             }
         }
+    }
+}
 
-        Spacer(GlanceModifier.height(if (expanded) 8.dp else 3.dp))
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.End
-        ) {
-            Text(
-                text = "＋ 加油",
-                modifier = GlanceModifier
-                    .background(buttonColor)
-                    .cornerRadius(18.dp)
-                    .clickable(actionStartActivity(Intent(context, QuickFuelEntryActivity::class.java)))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                style = TextStyle(color = ColorProvider(Color(0xFFFFFFFF), Color(0xFF20211F)), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            )
+@androidx.glance.GlanceComposable
+@androidx.compose.runtime.Composable
+private fun CompactWidgetMetric(
+    label: String,
+    value: String,
+    unit: String,
+    textColor: GlanceColorProvider,
+    secondaryColor: GlanceColorProvider,
+    modifier: GlanceModifier
+) {
+    Column(modifier = modifier) {
+        Text(text = label, style = TextStyle(color = secondaryColor, fontSize = 8.sp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = value, style = TextStyle(color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            Spacer(GlanceModifier.width(2.dp))
+            Text(text = unit, style = TextStyle(color = secondaryColor, fontSize = 8.sp))
         }
     }
 }
