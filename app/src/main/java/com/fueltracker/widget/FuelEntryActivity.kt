@@ -124,26 +124,32 @@ private fun FuelEntryScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxWidth().padding(12.dp)
-            .background(Color(0xFFF5F5F0), RoundedCornerShape(24.dp))
-            .padding(20.dp)
+        modifier = Modifier.fillMaxWidth().padding(8.dp)
+            .background(Color(0xFFF5F5F0), RoundedCornerShape(20.dp))
+            .padding(14.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText("记油耗", style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF242522)))
+                    BasicText("记油耗", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF242522)))
                     BasicText(
                         vehicle?.let { "${it.brand} ${it.series} ${it.model} · ${it.fuelGrade}" }
                             ?: if (loading) "正在读取车辆…" else "尚未添加车辆",
-                        style = TextStyle(fontSize = 12.sp, color = Color(0xFF777872))
+                        style = TextStyle(fontSize = 11.sp, color = Color(0xFF777872))
                     )
                 }
-                BasicText("关闭", modifier = Modifier.clickable(onClick = onClose).padding(8.dp), style = TextStyle(color = Color(0xFF526B59)))
+                BasicText("关闭", modifier = Modifier.clickable(onClick = onClose).padding(6.dp), style = TextStyle(color = Color(0xFF526B59), fontSize = 13.sp))
             }
-            FuelEntryField("实付金额（元）", paid, { paid = it; error = "" }, focusRequester)
-            FuelEntryField("加油单价（元/L）", price, { price = it; error = "" })
-            FuelEntryField("加油后剩余油量（L）", remaining, { remaining = it; error = "" })
-            FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    FuelEntryField("实付金额（元）", paid, { paid = it; error = "" }, focusRequester)
+                    FuelEntryField("加油单价（元/L）", price, { price = it; error = "" })
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    FuelEntryField("剩余油量（L）", remaining, { remaining = it; error = "" })
+                    FuelEntryField("当前公里数（km）", odometer, { odometer = it; error = "" })
+                }
+            }
             val amount = paid.toDoubleOrNull()
             val unitPrice = price.toDoubleOrNull()
             BasicText(
@@ -201,7 +207,7 @@ private fun FuelEntryField(
             modifier = Modifier.fillMaxWidth()
                 .background(Color(0xFFE9EAE4), RoundedCornerShape(12.dp))
                 .border(1.dp, Color(0xFFD4D5CE), RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 13.dp)
+                .padding(horizontal = 10.dp, vertical = 10.dp)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
