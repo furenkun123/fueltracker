@@ -105,7 +105,7 @@ class FuelWidgetActionCallback : androidx.glance.appwidget.action.ActionCallback
         if (action == "open") {
             context.startActivity(
                 android.content.Intent(context, com.fueltracker.widget.FuelEntryActivity::class.java)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK or android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
             )
             return
         }
