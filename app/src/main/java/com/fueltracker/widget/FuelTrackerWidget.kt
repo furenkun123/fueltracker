@@ -94,6 +94,14 @@ class FuelTrackerWidget : GlanceAppWidget() {
 
 class FuelTrackerWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = FuelTrackerWidget()
+
+    override fun onReceive(context: Context, intent: Intent) {
+        android.util.Log.d(
+            "FuelTrackerWidget",
+            "Receiver onReceive action=${intent.action}"
+        )
+        super.onReceive(context, intent)
+    }
 }
 
 private suspend fun loadSnapshot(context: Context): FuelWidgetSnapshot {
