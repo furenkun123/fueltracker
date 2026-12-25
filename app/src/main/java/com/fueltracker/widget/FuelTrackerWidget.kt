@@ -36,6 +36,7 @@ import com.fueltracker.data.AppDatabase
 import com.fueltracker.util.FuelCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
 private data class FuelWidgetSnapshot(
@@ -58,9 +59,25 @@ class FuelTrackerWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = withContext(Dispatchers.IO) {
-            loadSnapshot(context)
+        // 数据读取必须有边界：Glance 在内容生成前失败时会一直显示 initialLayout。
+        // 数据库首次打开、迁移或统计计算异常时，使用可见错误状态代替无限加载。
+        val snapshot = try {
+            withTimeoutOrNull(10_000L) {
+                withContext(Dispatchers.IO) {
+                    loadSnapshot(context)
+                }
+            } ?: FuelWidgetSnapshot(
+                "数据加载超时",
+                "--", "--", "--", "--", "--", "--"
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("FuelTrackerWidget", "加载组件数据失败", e)
+            FuelWidgetSnapshot(
+                "暂时无法读取数据",
+                "--", "--", "--", "--", "--", "--"
+            )
         }
+
         provideContent {
             FuelTrackerWidgetContent(snapshot)
         }
